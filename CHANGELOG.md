@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.5.0] - 2026-12-07
+
+### Fixed
+
+- **A failed request kept the process alive for up to 30 seconds** — When a request failed before any response arrived (connection refused, DNS failure, socket reset), the SDK never cleared its timeout timer, so a script or CLI could not exit until the timeout ran out. The timer is now cleared as soon as a call settles, however it settles.
+- **The timeout did not cover the response body** — `timeout` stopped counting once the response headers arrived, so a server that sent headers and then stalled the body held the call for Node's own 300-second body timeout. The timeout now covers the whole call, including reading the body. It still rejects with an `AbortError`.
+- **A caller's `AbortSignal` was ignored** — A `signal` passed to a request (`client.identify.card(image, { signal })`, `client.raw.GET(path, { signal })`) was replaced by the SDK's timeout signal, so a caller could not cancel a request or give it a shorter deadline. The request now stops when the caller's signal aborts or the timeout runs out, whichever comes first. When the caller's signal stops it, the call rejects with that signal's abort reason (for example a `TimeoutError` from `AbortSignal.timeout()`).
+- A new unit test (`test/timeout.test.js`) covers all three against a local server, so it needs no API key.
+
+### Changed
+
+- **Node.js 22 is now the minimum** — The SDK now requires Node.js 22 or later (`engines.node` is `>=22.0.0`). Node 20 reached end of life in April 2026, and 22 is the oldest LTS line still maintained. On Node 20, npm prints an engine warning on install, and package managers that enforce `engines` (Yarn 1, or npm with `engine-strict`) refuse to install.
+- **`timeout: 0` now means no timeout** — It used to fall back silently to the 30-second default. The default itself is unchanged.
+- **Timeout docs** — The README's Configuration section has a new "Timeouts and Cancellation" part. One limit to know: a `client.raw` call with `parseAs: 'stream'` returns before the body is read, so the timeout and the caller's signal stop applying once it returns. No SDK method streams.
+- Regenerated types from the latest OpenAPI spec. No endpoints, methods, or parameters were added, removed, or renamed.
+
 ## [4.4.1] - 2026-11-24
 
 ### Fixed

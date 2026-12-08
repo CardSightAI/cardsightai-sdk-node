@@ -1,4 +1,4 @@
-import createClient, { type Client as OpenAPIClient, type Middleware } from 'openapi-fetch';
+import createClient, { type Client as OpenAPIClient } from 'openapi-fetch';
 import type { paths } from './generated/types.js';
 
 /**
@@ -52,7 +52,8 @@ export interface CardSightAIConfig {
   fetch?: typeof fetch;
 
   /**
-   * Request timeout in milliseconds
+   * Request timeout in milliseconds. It covers the whole request, including
+   * reading the response body. Defaults to 30000; 0 means no timeout.
    */
   timeout?: number;
 
@@ -88,6 +89,72 @@ export class AuthenticationError extends CardSightAIError {
 }
 
 /**
+ * The openapi-fetch client's request methods that take `(url, options)`
+ */
+const HTTP_METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE'] as const;
+
+/**
+ * A request method of the openapi-fetch client, as the deadline wrapper calls it
+ */
+type ClientMethod = (...args: unknown[]) => Promise<unknown>;
+
+/**
+ * The per-call options the deadline reads and replaces
+ */
+interface DeadlineOptions {
+  signal?: AbortSignal | null;
+  fetch?: typeof fetch;
+}
+
+/**
+ * Runs one client call under the SDK timeout and the caller's own `signal`.
+ * Both cover the whole call, including reading the response body. Nothing
+ * outlives the call: when it settles, in any way, the timer is cleared and
+ * the listener on the caller's signal is removed.
+ *
+ * The call gets an AbortController of its own, whose signal goes on the
+ * Request handed to fetch. A derived signal (`request.signal`,
+ * `AbortSignal.any`) is tied to its source only weakly: once the objects in
+ * between are garbage collected mid-request, an abort no longer arrives.
+ */
+async function withDeadline<T>(
+  config: Pick<Required<CardSightAIConfig>, 'timeout' | 'fetch'>,
+  init: DeadlineOptions | undefined,
+  send: (options: DeadlineOptions) => Promise<T>
+): Promise<T> {
+  const controller = new AbortController();
+
+  const callerSignal = init?.signal;
+  const abortForCaller = (): void => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) {
+    abortForCaller();
+  } else {
+    callerSignal?.addEventListener('abort', abortForCaller, { once: true });
+  }
+
+  const timer = config.timeout ? setTimeout(() => controller.abort(), config.timeout) : undefined;
+
+  const baseFetch = init?.fetch ?? config.fetch;
+  // Keeps the Request handed to fetch reachable until the call settles, so the
+  // tie between its signal and ours can't be garbage collected before then
+  const outgoing: { request?: Request } = {};
+
+  try {
+    return await send({
+      ...init,
+      signal: controller.signal,
+      fetch: (request, ext) => {
+        outgoing.request = new Request(request, { signal: controller.signal });
+        return baseFetch(outgoing.request, ext);
+      }
+    });
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener('abort', abortForCaller);
+  }
+}
+
+/**
  * Main CardSightAI SDK client
  */
 export class CardSightAI {
@@ -107,7 +174,7 @@ export class CardSightAI {
       apiKey,
       baseUrl: config?.baseUrl || 'https://api.cardsight.ai',
       fetch: config?.fetch || fetch,
-      timeout: config?.timeout || 30000,
+      timeout: config?.timeout ?? 30000,
       headers: config?.headers || {}
     };
 
@@ -121,19 +188,36 @@ export class CardSightAI {
       }
     });
 
-    // Add middleware for error handling and timeout
+    // Add middleware for request headers and error handling
     this.setupMiddleware();
+
+    // Run every request under the timeout and the caller's own signal
+    this.setupDeadline();
+  }
+
+  /**
+   * Wrap the client's request methods so each call runs under the configured
+   * timeout and the caller's own `signal` (see `withDeadline`)
+   */
+  private setupDeadline(): void {
+    const config = this.config;
+    const client = this.client as unknown as Record<string, ClientMethod>;
+
+    for (const method of HTTP_METHODS) {
+      const send = client[method];
+      client[method] = (url, init) =>
+        withDeadline(config, init as DeadlineOptions, (options) => send(url, options));
+    }
+
+    const request = client.request;
+    client.request = (method, url, init) =>
+      withDeadline(config, init as DeadlineOptions, (options) => request(method, url, options));
   }
 
   /**
    * Set up middleware for error handling and request enhancement
    */
   private setupMiddleware(): void {
-    const config = this.config; // Capture config for closure
-
-    // WeakMap to store timeout cleanup functions
-    const timeoutCleanups = new WeakMap<any, () => void>();
-
     // Error handling middleware
     this.client.use({
       onRequest({ request, options }) {
@@ -153,33 +237,11 @@ export class CardSightAI {
           headers.set('Content-Type', 'application/json');
         }
 
-        // Add timeout using AbortController
-        let signal = undefined;
-        if (config.timeout) {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), config.timeout);
-
-          // Store cleanup function in WeakMap
-          timeoutCleanups.set(options, () => clearTimeout(timeoutId));
-
-          signal = controller.signal;
-        }
-
-        // Return new request with updated headers and signal
-        return new Request(request, {
-          headers,
-          signal
-        });
+        // Return new request with updated headers
+        return new Request(request, { headers });
       },
 
-      async onResponse({ response, request, options }) {
-        // Clean up timeout
-        const cleanup = timeoutCleanups.get(options);
-        if (cleanup) {
-          cleanup();
-          timeoutCleanups.delete(options);
-        }
-
+      async onResponse({ response, request }) {
         // Handle errors
         if (!response.ok) {
           let errorMessage = `API request failed with status ${response.status}`;
@@ -213,7 +275,7 @@ export class CardSightAI {
 
         return response;
       }
-    } as Middleware);
+    });
   }
 
   /**

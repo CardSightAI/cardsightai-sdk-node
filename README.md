@@ -1768,7 +1768,7 @@ const basicClient = new CardSightAI({
 const advancedClient = new CardSightAI({
   apiKey: 'your_api_key',
   baseUrl: 'https://api.cardsight.ai',  // Custom API endpoint
-  timeout: 30000,  // Request timeout in milliseconds
+  timeout: 30000,  // Request timeout in milliseconds (default 30000; 0 = no timeout)
   headers: {  // Additional headers
     'X-Custom-Header': 'value'
   }
@@ -1778,6 +1778,27 @@ const advancedClient = new CardSightAI({
 // Set CARDSIGHTAI_API_KEY in your environment
 const envClient = new CardSightAI();  // Automatically uses env variable
 ```
+
+### Timeouts and Cancellation
+
+`timeout` covers the whole request, including reading the response body. A request that runs out of time rejects with an error named `AbortError`. Set `timeout: 0` for no timeout.
+
+To cancel a request yourself, or to give one call a shorter deadline, pass an `AbortSignal`. The image methods (`identify.card()`, `identify.cardBySegment()`, `identify.slabs()`, and `detect.card()`) take it in their options, and so does every call on `client.raw`. The request stops when your signal aborts or the timeout runs out, whichever comes first. If your signal stops it, the call rejects with that signal's abort reason: an `AbortError` from `controller.abort()`, or a `TimeoutError` from `AbortSignal.timeout()`.
+
+```typescript
+const controller = new AbortController();
+// Call controller.abort() to cancel, for example when the user leaves the page
+
+try {
+  const result = await client.identify.card(imageFile, { signal: controller.signal });
+} catch (error) {
+  if (error instanceof Error && error.name === 'AbortError') {
+    // Cancelled, or the request ran out of time
+  }
+}
+```
+
+One exception: a `client.raw` call with `parseAs: 'stream'` returns before the body is read, so the timeout and your signal stop applying once it returns.
 
 ## Environment Variables
 

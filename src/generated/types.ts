@@ -1814,7 +1814,7 @@ export interface paths {
         };
         /**
          * Get card image
-         * @description Retrieve a card image by ID. Returns either raw JPEG (format=raw) or JSON with base64 data (format=json).
+         * @description Retrieve a card image by ID. Returns either raw JPEG (format=raw) or JSON with base64 data (format=json). Enterprise clients receive the full-resolution image when one is available.
          *
          *     **Terms of Service notice:** CardSight AI card images are cryptographically thumbprinted. Long-term storage or use of these images without an active CardSight AI subscription violates the [CardSight AI Terms of Service](https://cardsight.ai/terms). Images may be cached only on a limited, short-term basis to improve your application's performance, and must be deleted when your subscription ends (Section 3(c)). Downloading or storing images to build your own image library, database, or dataset is prohibited (Section 3(b)). Usage is monitored for compliance. Accounts found programmatically extracting data from CardSight AI will have their access restricted and may be permanently banned (Sections 4(d) and 10(b)).
          */
