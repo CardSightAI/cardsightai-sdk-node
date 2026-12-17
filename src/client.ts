@@ -1,5 +1,6 @@
 import createClient, { type Client as OpenAPIClient } from 'openapi-fetch';
 import type { paths } from './generated/types.js';
+import type { IdempotencyOptions, ImageUploadDetails } from './types.js';
 
 /**
  * Type helpers for extracting request/response types from OpenAPI paths
@@ -31,6 +32,18 @@ type PutBody<T extends keyof paths> = paths[T] extends {
   : paths[T] extends { put: { requestBody: { content: { 'application/json': infer B } } } }
     ? B
     : never;
+
+type PatchBody<T extends keyof paths> = paths[T] extends {
+  patch: { requestBody: { content: { 'application/json': infer B } } };
+}
+  ? B
+  : never;
+
+type DeleteQueryParams<T extends keyof paths> = paths[T] extends {
+  delete: { parameters: { query?: infer Q } };
+}
+  ? Q
+  : never;
 
 /**
  * CardSightAI API client configuration options
@@ -152,6 +165,22 @@ async function withDeadline<T>(
     clearTimeout(timer);
     callerSignal?.removeEventListener('abort', abortForCaller);
   }
+}
+
+/**
+ * Builds the multipart body for adding an image to a collection card or inventory item
+ */
+function imageUploadForm(image: Blob | File | ArrayBuffer, details: ImageUploadDetails): FormData {
+  const formData = new FormData();
+
+  // Text fields go before the file, so a streaming parser has read them when the file starts
+  formData.append('role', details.role);
+  if (details.source) {
+    formData.append('source', details.source);
+  }
+  formData.append('image', image instanceof Blob ? image : new Blob([image]));
+
+  return formData;
 }
 
 /**
@@ -703,7 +732,84 @@ export class CardSightAI {
         this.client.GET('/v1/collection/{collectionId}/cards/{cardId}/image/thumb', {
           params: { path: { collectionId, cardId } },
           parseAs: 'blob' // Image bytes, not JSON
-        })
+        }),
+
+      /**
+       * The images of a collection card: one front, one back, and any number of corners and
+       * other images, at most 12 in all
+       */
+      images: {
+        /**
+         * List the current images of a collection card: front, back, corners, then other,
+         * each role in position order
+         */
+        list: (collectionId: string, cardId: string) =>
+          this.client.GET('/v1/collection/{collectionId}/cards/{cardId}/images', {
+            params: { path: { collectionId, cardId } }
+          }),
+
+        /**
+         * Add an image to a collection card. A new front or back replaces the current one.
+         * Throws `CardSightAIError` with status 409 (code `IMAGE_LIMIT`) beyond 12 images, and
+         * 413 (code `IMAGE_TOO_LARGE`) beyond 10MB.
+         * @param collectionId - Collection UUID
+         * @param cardId - Collection card UUID
+         * @param image - The image (JPEG, PNG, WebP, or HEIC; max 10MB)
+         * @param details - `role` (front, back, corners, or other) and optional `source` (upload or cardmagic)
+         */
+        add: (
+          collectionId: string,
+          cardId: string,
+          image: Blob | File | ArrayBuffer,
+          details: ImageUploadDetails
+        ) =>
+          this.client.POST('/v1/collection/{collectionId}/cards/{cardId}/images', {
+            params: { path: { collectionId, cardId } },
+            body: imageUploadForm(image, details) as any,
+            bodySerializer: (body: any) => body // Don't serialize FormData
+          }),
+
+        /**
+         * Get the bytes of one image, as a `Blob` on `result.data`
+         * @param collectionId - Collection UUID
+         * @param cardId - Collection card UUID
+         * @param imageId - Image UUID, from `list()` or `add()`
+         * @param params - Optional query parameters (`size: 'thumb'` for the 250px thumbnail)
+         */
+        get: (
+          collectionId: string,
+          cardId: string,
+          imageId: string,
+          params?: GetQueryParams<'/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}'>
+        ) =>
+          this.client.GET('/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}', {
+            params: { path: { collectionId, cardId, imageId }, query: params },
+            parseAs: 'blob' // Image bytes, not JSON
+          }),
+
+        /**
+         * Set the position of a corners or other image within its role.
+         * Front and back images have no position (400).
+         */
+        update: (
+          collectionId: string,
+          cardId: string,
+          imageId: string,
+          data: PatchBody<'/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}'>
+        ) =>
+          this.client.PATCH('/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}', {
+            params: { path: { collectionId, cardId, imageId } },
+            body: data
+          }),
+
+        /**
+         * Delete an image. Deleting the front or back does not bring back an earlier one.
+         */
+        delete: (collectionId: string, cardId: string, imageId: string) =>
+          this.client.DELETE('/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}', {
+            params: { path: { collectionId, cardId, imageId } }
+          })
+      }
     },
 
     /**
@@ -836,6 +942,680 @@ export class CardSightAI {
           params: { path: { collectionId, setId, parallelId } }
         })
     }
+  };
+
+  /**
+   * Business endpoints - Manage multiple businesses, such as several of your own or one for
+   * each client. Each has its own inventories, and the reports here cover all the inventories
+   * of one business
+   */
+  public readonly businesses = {
+    /**
+     * List your businesses, newest first
+     */
+    list: (params?: GetQueryParams<'/v1/businesses'>) =>
+      this.client.GET('/v1/businesses', { params: { query: params } }),
+
+    /**
+     * Create a business
+     */
+    create: (data: PostBody<'/v1/businesses'>) =>
+      this.client.POST('/v1/businesses', { body: data }),
+
+    /**
+     * Get a business
+     */
+    get: (businessId: string) =>
+      this.client.GET('/v1/businesses/{businessId}', { params: { path: { businessId } } }),
+
+    /**
+     * Replace a business's fields. `name` is required; leaving out `externalReference` clears it.
+     */
+    update: (businessId: string, data: PutBody<'/v1/businesses/{businessId}'>) =>
+      this.client.PUT('/v1/businesses/{businessId}', {
+        params: { path: { businessId } },
+        body: data
+      }),
+
+    /**
+     * Delete a business and everything in it. Throws `CardSightAIError` with status 409 (code
+     * `INVENTORY_HAS_LINKED_LISTINGS`) while a listing linked to one of its items is live.
+     * Item images can't be reached afterwards, so delete any you want removed first.
+     * @param businessId - Business UUID
+     * @param params - Optional `reason` and `actorReference`, kept in the history
+     */
+    delete: (businessId: string, params?: DeleteQueryParams<'/v1/businesses/{businessId}'>) =>
+      this.client.DELETE('/v1/businesses/{businessId}', {
+        params: { path: { businessId }, query: params }
+      }),
+
+    /**
+     * List the items of every inventory of a business, with the same filters as
+     * `inventory.items.list()` plus `inventoryId`
+     */
+    items: (businessId: string, params?: GetQueryParams<'/v1/businesses/{businessId}/items'>) =>
+      this.client.GET('/v1/businesses/{businessId}/items', {
+        params: { path: { businessId }, query: params }
+      }),
+
+    /**
+     * Get how many copies of each card a business holds, across all its inventories
+     * @param businessId - Business UUID
+     * @param params - Optional filters, and `groupBy` ("card" by default, or "condition")
+     */
+    onHand: (businessId: string, params?: GetQueryParams<'/v1/businesses/{businessId}/on-hand'>) =>
+      this.client.GET('/v1/businesses/{businessId}/on-hand', {
+        params: { path: { businessId }, query: params }
+      }),
+
+    /**
+     * Get the value at cost of a business's stock, per currency. Copies with no unit cost are
+     * left out of the value and counted in `quantityWithoutCost`.
+     */
+    value: (businessId: string) =>
+      this.client.GET('/v1/businesses/{businessId}/value', { params: { path: { businessId } } }),
+
+    /**
+     * List the history of every inventory of a business, newest first
+     */
+    movements: (
+      businessId: string,
+      params?: GetQueryParams<'/v1/businesses/{businessId}/movements'>
+    ) =>
+      this.client.GET('/v1/businesses/{businessId}/movements', {
+        params: { path: { businessId }, query: params }
+      }),
+
+    /**
+     * List the sales of every inventory of a business, newest sold date first
+     */
+    sales: (businessId: string, params?: GetQueryParams<'/v1/businesses/{businessId}/sales'>) =>
+      this.client.GET('/v1/businesses/{businessId}/sales', {
+        params: { path: { businessId }, query: params }
+      }),
+
+    /**
+     * SKUs: one per kind of item (card, parallel, grade, condition, language) in a business
+     */
+    skus: {
+      /**
+       * List the SKUs of a business with their quantity on hand, newest first
+       */
+      list: (businessId: string, params?: GetQueryParams<'/v1/businesses/{businessId}/skus'>) =>
+        this.client.GET('/v1/businesses/{businessId}/skus', {
+          params: { path: { businessId }, query: params }
+        }),
+
+      /**
+       * Replace a SKU's code with your own. Codes are unique in a business, ignoring case.
+       */
+      update: (
+        businessId: string,
+        skuId: string,
+        data: PutBody<'/v1/businesses/{businessId}/skus/{skuId}'>
+      ) =>
+        this.client.PUT('/v1/businesses/{businessId}/skus/{skuId}', {
+          params: { path: { businessId, skuId } },
+          body: data
+        })
+    }
+  };
+
+  /**
+   * Inventory endpoints - Track the card stock of your business, or of your clients'
+   * businesses: items, locations, grading submissions, sales, and history.
+   *
+   * Methods that change stock take an optional `{ idempotencyKey }`. Sending the same key again
+   * within 24 hours returns the first answer instead of applying the change twice, which makes
+   * a retry safe after a timeout.
+   */
+  public readonly inventory = {
+    /**
+     * List the conditions an ungraded item can have, best first. Send a condition's `code` as
+     * an item's `rawCondition`.
+     */
+    rawConditions: () => this.client.GET('/v1/inventory/raw-conditions'),
+
+    /**
+     * List the inventories of a business, newest first
+     * @param params - Query parameters (businessId required; limit, offset optional)
+     */
+    list: (params: GetQueryParams<'/v1/inventory'>) =>
+      this.client.GET('/v1/inventory', { params: { query: params } }),
+
+    /**
+     * Create an inventory in a business
+     */
+    create: (data: PostBody<'/v1/inventory'>) => this.client.POST('/v1/inventory', { body: data }),
+
+    /**
+     * Get an inventory
+     */
+    get: (inventoryId: string) =>
+      this.client.GET('/v1/inventory/{inventoryId}', { params: { path: { inventoryId } } }),
+
+    /**
+     * Replace an inventory's fields. `name` is required; leaving out `label` or `description`
+     * clears it.
+     */
+    update: (inventoryId: string, data: PutBody<'/v1/inventory/{inventoryId}'>) =>
+      this.client.PUT('/v1/inventory/{inventoryId}', {
+        params: { path: { inventoryId } },
+        body: data
+      }),
+
+    /**
+     * Delete an inventory with its locations and items. Throws `CardSightAIError` with status
+     * 409 (code `INVENTORY_HAS_LINKED_LISTINGS`) while a listing linked to one of its items is
+     * live. Item images can't be reached afterwards, so delete any you want removed first.
+     * @param inventoryId - Inventory UUID
+     * @param params - Optional `reason` and `actorReference`, kept in the history
+     */
+    delete: (inventoryId: string, params?: DeleteQueryParams<'/v1/inventory/{inventoryId}'>) =>
+      this.client.DELETE('/v1/inventory/{inventoryId}', {
+        params: { path: { inventoryId }, query: params }
+      }),
+
+    /**
+     * Get how many copies of each card an inventory holds
+     * @param inventoryId - Inventory UUID
+     * @param params - Optional filters, and `groupBy` ("card" by default, or "condition")
+     */
+    onHand: (inventoryId: string, params?: GetQueryParams<'/v1/inventory/{inventoryId}/on-hand'>) =>
+      this.client.GET('/v1/inventory/{inventoryId}/on-hand', {
+        params: { path: { inventoryId }, query: params }
+      }),
+
+    /**
+     * Get the value at cost of an inventory's stock, per currency. Copies with no unit cost are
+     * left out of the value and counted in `quantityWithoutCost`.
+     */
+    value: (inventoryId: string) =>
+      this.client.GET('/v1/inventory/{inventoryId}/value', { params: { path: { inventoryId } } }),
+
+    /**
+     * List the history of an inventory, newest first
+     */
+    movements: (
+      inventoryId: string,
+      params?: GetQueryParams<'/v1/inventory/{inventoryId}/movements'>
+    ) =>
+      this.client.GET('/v1/inventory/{inventoryId}/movements', {
+        params: { path: { inventoryId }, query: params }
+      }),
+
+    /**
+     * Places within an inventory, such as a display case or a storage room
+     */
+    locations: {
+      /**
+       * List the locations of an inventory, newest first
+       */
+      list: (
+        inventoryId: string,
+        params?: GetQueryParams<'/v1/inventory/{inventoryId}/locations'>
+      ) =>
+        this.client.GET('/v1/inventory/{inventoryId}/locations', {
+          params: { path: { inventoryId }, query: params }
+        }),
+
+      /**
+       * Create a location
+       */
+      create: (inventoryId: string, data: PostBody<'/v1/inventory/{inventoryId}/locations'>) =>
+        this.client.POST('/v1/inventory/{inventoryId}/locations', {
+          params: { path: { inventoryId } },
+          body: data
+        }),
+
+      /**
+       * Rename a location
+       */
+      update: (
+        inventoryId: string,
+        locationId: string,
+        data: PutBody<'/v1/inventory/{inventoryId}/locations/{locationId}'>
+      ) =>
+        this.client.PUT('/v1/inventory/{inventoryId}/locations/{locationId}', {
+          params: { path: { inventoryId, locationId } },
+          body: data
+        }),
+
+      /**
+       * Delete a location. Its items are not touched.
+       * @param inventoryId - Inventory UUID
+       * @param locationId - Location UUID
+       * @param params - Optional `reason` and `actorReference`, kept in the history
+       */
+      delete: (
+        inventoryId: string,
+        locationId: string,
+        params?: DeleteQueryParams<'/v1/inventory/{inventoryId}/locations/{locationId}'>
+      ) =>
+        this.client.DELETE('/v1/inventory/{inventoryId}/locations/{locationId}', {
+          params: { path: { inventoryId, locationId }, query: params }
+        })
+    },
+
+    /**
+     * Items: a number of identical copies of a card
+     */
+    items: {
+      /**
+       * List the items of an inventory. Sold-out items are left out unless `includeEmpty` is
+       * `'true'`.
+       */
+      list: (inventoryId: string, params?: GetQueryParams<'/v1/inventory/{inventoryId}/items'>) =>
+        this.client.GET('/v1/inventory/{inventoryId}/items', {
+          params: { path: { inventoryId }, query: params }
+        }),
+
+      /**
+       * Add copies of a card to an inventory. When it already holds an identical item, the
+       * copies are added to that one (`result: 'merged'`); otherwise a new item is created
+       * (`result: 'created'`).
+       * @param inventoryId - Inventory UUID
+       * @param data - The card, quantity, and optional details such as condition, cost, and location
+       * @param options - Optional idempotency key
+       */
+      add: (
+        inventoryId: string,
+        data: PostBody<'/v1/inventory/{inventoryId}/items'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.POST('/v1/inventory/{inventoryId}/items', {
+          params: {
+            path: { inventoryId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * Add 1 to 500 rows of stock in one request (max 1MB). Each row is saved or refused on
+       * its own: check `results` for rows with status `'error'`, and send only the corrected
+       * rows again, under a new key.
+       * @param inventoryId - Inventory UUID
+       * @param data - The rows to add. A row may carry the `grading` of an identify detection
+       * @param options - The idempotency key, required here
+       */
+      bulkAdd: (
+        inventoryId: string,
+        data: PostBody<'/v1/inventory/{inventoryId}/items/bulk'>,
+        options: Required<IdempotencyOptions>
+      ) =>
+        this.client.POST('/v1/inventory/{inventoryId}/items/bulk', {
+          params: {
+            path: { inventoryId },
+            header: { 'idempotency-key': options.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * Get an item
+       */
+      get: (inventoryId: string, itemId: string) =>
+        this.client.GET('/v1/inventory/{inventoryId}/items/{itemId}', {
+          params: { path: { inventoryId, itemId } }
+        }),
+
+      /**
+       * Change the given fields of an item; `null` clears a field. `quantity` is the new total
+       * and must come with `expectedQuantity`, the quantity you last read: the edit is refused
+       * (409) when the quantity has changed since.
+       */
+      update: (
+        inventoryId: string,
+        itemId: string,
+        data: PatchBody<'/v1/inventory/{inventoryId}/items/{itemId}'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.PATCH('/v1/inventory/{inventoryId}/items/{itemId}', {
+          params: {
+            path: { inventoryId, itemId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * Delete an item, such as one added by mistake. To write off lost or damaged copies, use
+       * `removeStock()`. Throws `CardSightAIError` with status 409 (code
+       * `INVENTORY_HAS_LINKED_LISTINGS`) while a listing linked to the item is live.
+       * The item's images can't be reached afterwards, so delete any you want removed first.
+       * @param inventoryId - Inventory UUID
+       * @param itemId - Item UUID
+       * @param params - Optional `reason` and `actorReference`, kept in the history
+       */
+      delete: (
+        inventoryId: string,
+        itemId: string,
+        params?: DeleteQueryParams<'/v1/inventory/{inventoryId}/items/{itemId}'>
+      ) =>
+        this.client.DELETE('/v1/inventory/{inventoryId}/items/{itemId}', {
+          params: { path: { inventoryId, itemId }, query: params }
+        }),
+
+      /**
+       * Write off copies that were lost, damaged, or are otherwise gone. The item stays, at
+       * quantity 0 when all its copies are written off.
+       */
+      removeStock: (
+        inventoryId: string,
+        itemId: string,
+        data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/remove'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/remove', {
+          params: {
+            path: { inventoryId, itemId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * Split copies off an item into a new one, for example to price or place them apart.
+       * The new item is the same as the original, with `changes` applied.
+       */
+      split: (
+        inventoryId: string,
+        itemId: string,
+        data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/split'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/split', {
+          params: {
+            path: { inventoryId, itemId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * Transfer copies to another inventory of the same business. Without `quantity`, all
+       * copies go. To move an item within its inventory, `update()` its `locationId`.
+       */
+      transfer: (
+        inventoryId: string,
+        itemId: string,
+        data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/transfer'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/transfer', {
+          params: {
+            path: { inventoryId, itemId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data
+        }),
+
+      /**
+       * List the history of an item, whichever inventory it was in, newest first
+       */
+      movements: (
+        inventoryId: string,
+        itemId: string,
+        params?: GetQueryParams<'/v1/inventory/{inventoryId}/items/{itemId}/movements'>
+      ) =>
+        this.client.GET('/v1/inventory/{inventoryId}/items/{itemId}/movements', {
+          params: { path: { inventoryId, itemId }, query: params }
+        }),
+
+      /**
+       * The images of an item: one front, one back, and any number of corners and other
+       * images, at most 12 in all
+       */
+      images: {
+        /**
+         * List the current images of an item: front, back, corners, then other, each role in
+         * position order
+         */
+        list: (inventoryId: string, itemId: string) =>
+          this.client.GET('/v1/inventory/{inventoryId}/items/{itemId}/images', {
+            params: { path: { inventoryId, itemId } }
+          }),
+
+        /**
+         * Add an image to an item. A new front or back replaces the current one.
+         * Throws `CardSightAIError` with status 409 (code `INVENTORY_IMAGE_LIMIT`) beyond 12
+         * images, and 413 (code `IMAGE_TOO_LARGE`) beyond 10MB.
+         * @param inventoryId - Inventory UUID
+         * @param itemId - Item UUID
+         * @param image - The image (JPEG, PNG, WebP, or HEIC; max 10MB)
+         * @param details - `role` (front, back, corners, or other) and optional `source` (upload or cardmagic)
+         */
+        add: (
+          inventoryId: string,
+          itemId: string,
+          image: Blob | File | ArrayBuffer,
+          details: ImageUploadDetails
+        ) =>
+          this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/images', {
+            params: { path: { inventoryId, itemId } },
+            body: imageUploadForm(image, details) as any,
+            bodySerializer: (body: any) => body // Don't serialize FormData
+          }),
+
+        /**
+         * Get the bytes of one image (a JPEG), as a `Blob` on `result.data`
+         * @param inventoryId - Inventory UUID
+         * @param itemId - Item UUID
+         * @param imageId - Image UUID, from `list()` or `add()`
+         * @param params - Optional query parameters (`size: 'thumb'` for the 250px thumbnail)
+         */
+        get: (
+          inventoryId: string,
+          itemId: string,
+          imageId: string,
+          params?: GetQueryParams<'/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}'>
+        ) =>
+          this.client.GET('/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}', {
+            params: { path: { inventoryId, itemId, imageId }, query: params },
+            parseAs: 'blob' // Image bytes, not JSON
+          }),
+
+        /**
+         * Set the position of a corners or other image within its role.
+         * Front and back images have no position (400).
+         */
+        update: (
+          inventoryId: string,
+          itemId: string,
+          imageId: string,
+          data: PatchBody<'/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}'>
+        ) =>
+          this.client.PATCH('/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}', {
+            params: { path: { inventoryId, itemId, imageId } },
+            body: data
+          }),
+
+        /**
+         * Delete an image. Deleting the front or back does not bring back an earlier one.
+         */
+        delete: (inventoryId: string, itemId: string, imageId: string) =>
+          this.client.DELETE('/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}', {
+            params: { path: { inventoryId, itemId, imageId } }
+          })
+      },
+
+      /**
+       * Grading submissions
+       */
+      grading: {
+        /**
+         * Mark copies of an ungraded item as out for grading. Without `quantity`, all copies
+         * go; with fewer, they are split off into a new item and the rest is in `remaining`.
+         * Copies out for grading can't be sold, split, transferred, or written off.
+         */
+        send: (
+          inventoryId: string,
+          itemId: string,
+          data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/grading/send'>,
+          options?: IdempotencyOptions
+        ) =>
+          this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/grading/send', {
+            params: {
+              path: { inventoryId, itemId },
+              header: { 'idempotency-key': options?.idempotencyKey }
+            },
+            body: data
+          }),
+
+        /**
+         * Record copies that came back from grading, one entry in `results` per copy. Copies
+         * you leave out stay out for grading. Without an idempotency key, sending the same
+         * return twice records two returns.
+         */
+        return: (
+          inventoryId: string,
+          itemId: string,
+          data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/grading/return'>,
+          options?: IdempotencyOptions
+        ) =>
+          this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/grading/return', {
+            params: {
+              path: { inventoryId, itemId },
+              header: { 'idempotency-key': options?.idempotencyKey }
+            },
+            body: data
+          })
+      },
+
+      /**
+       * The sales of one item
+       */
+      sales: {
+        /**
+         * List the sales of an item, newest sold date first
+         */
+        list: (
+          inventoryId: string,
+          itemId: string,
+          params?: GetQueryParams<'/v1/inventory/{inventoryId}/items/{itemId}/sales'>
+        ) =>
+          this.client.GET('/v1/inventory/{inventoryId}/items/{itemId}/sales', {
+            params: { path: { inventoryId, itemId }, query: params }
+          }),
+
+        /**
+         * Record a sale and take the copies off the item's stock. `soldPrice` is the total for
+         * all the copies, not a price per copy. A sale can't be edited, only reversed with
+         * `inventory.sales.reverse()`. Recording the same `channel` and `orderReference` again
+         * for an item writes nothing and returns the first sale with `duplicate: true`.
+         */
+        record: (
+          inventoryId: string,
+          itemId: string,
+          data: PostBody<'/v1/inventory/{inventoryId}/items/{itemId}/sales'>,
+          options?: IdempotencyOptions
+        ) =>
+          this.client.POST('/v1/inventory/{inventoryId}/items/{itemId}/sales', {
+            params: {
+              path: { inventoryId, itemId },
+              header: { 'idempotency-key': options?.idempotencyKey }
+            },
+            body: data
+          })
+      }
+    },
+
+    /**
+     * The sales of an inventory. Record a sale with `inventory.items.sales.record()`.
+     */
+    sales: {
+      /**
+       * List the sales of an inventory, newest sold date first
+       */
+      list: (inventoryId: string, params?: GetQueryParams<'/v1/inventory/{inventoryId}/sales'>) =>
+        this.client.GET('/v1/inventory/{inventoryId}/sales', {
+          params: { path: { inventoryId }, query: params }
+        }),
+
+      /**
+       * Reverse a sale and put its copies back in stock. The sale stays in the lists with
+       * `reversedAt` set. A sale can be reversed once.
+       * @param saleId - Sale UUID
+       * @param data - Optional `reason` and `actorReference`, kept in the history
+       * @param options - Optional idempotency key
+       */
+      reverse: (
+        saleId: string,
+        data?: PostBody<'/v1/inventory/sales/{saleId}/reverse'>,
+        options?: IdempotencyOptions
+      ) =>
+        this.client.POST('/v1/inventory/sales/{saleId}/reverse', {
+          params: {
+            path: { saleId },
+            header: { 'idempotency-key': options?.idempotencyKey }
+          },
+          body: data || {}
+        })
+    }
+  };
+
+  /**
+   * Listing endpoints - List your own cards for sale on a marketplace (eBay US, Buy It Now).
+   * To search listings that are already on the market, use `marketplace`.
+   *
+   * Posting, refreshing, updating, and ending a listing use the seller's own marketplace OAuth
+   * token, sent as `access_token` with each request. CardSight AI does not store it.
+   */
+  public readonly listings = {
+    /**
+     * List the marketplaces you can post to, with the OAuth scopes, settings, and limits of each
+     */
+    destinations: () => this.client.GET('/v1/listings/destinations'),
+
+    /**
+     * Preview what each destination would post, with blocking issues and warnings. Posts
+     * nothing and takes no marketplace token.
+     */
+    preview: (data: PostBody<'/v1/listings/preview'>) =>
+      this.client.POST('/v1/listings/preview', { body: data }),
+
+    /**
+     * Post a card to one or more destinations. A destination that fails does not throw: check
+     * `outcome` and each result's `status`. If the request itself times out, retry with the
+     * same `idempotency_key`; that never lists the card twice. If a status is `unknown`, check
+     * the marketplace before you retry.
+     * @param data - A `collection_card_id` or a `card` (with `image_ids`), the price in USD, and the destinations
+     */
+    create: (data: PostBody<'/v1/listings'>) => this.client.POST('/v1/listings', { body: data }),
+
+    /**
+     * List the listings you posted, newest first. `status` is the last one CardSight AI saw;
+     * use `refreshStatus()` to check the marketplace.
+     */
+    list: (params?: GetQueryParams<'/v1/listings'>) =>
+      this.client.GET('/v1/listings', { params: { query: params } }),
+
+    /**
+     * Ask the marketplace for a listing's current state and record it
+     * @param id - CardSight AI listing UUID (`listing_id` on a create result)
+     * @param data - The seller's `access_token`
+     */
+    refreshStatus: (id: string, data: PostBody<'/v1/listings/{id}/status'>) =>
+      this.client.POST('/v1/listings/{id}/status', { params: { path: { id } }, body: data }),
+
+    /**
+     * Change the price, quantity, title, description, or settings of a live listing. Only the
+     * fields you send change. Throws `CardSightAIError` with status 409 (code `LISTING_ENDED`)
+     * when the listing has ended.
+     * @param id - CardSight AI listing UUID
+     * @param data - The seller's `access_token` and at least one field to change
+     */
+    update: (id: string, data: PatchBody<'/v1/listings/{id}'>) =>
+      this.client.PATCH('/v1/listings/{id}', { params: { path: { id } }, body: data }),
+
+    /**
+     * End a listing. Ending one that has already ended succeeds.
+     * @param id - CardSight AI listing UUID
+     * @param data - The seller's `access_token`
+     */
+    end: (id: string, data: PostBody<'/v1/listings/{id}/end'>) =>
+      this.client.POST('/v1/listings/{id}/end', { params: { path: { id } }, body: data })
   };
 
   /**
@@ -1139,7 +1919,7 @@ export class CardSightAI {
     /**
      * Get completed sales pricing for a single card
      * @param cardId - Card UUID
-     * @param params - Optional query parameters (parallel_id, grade_id, period, price_type, limit)
+     * @param params - Optional query parameters (parallel_id, grade_id, period, as_of_date, listing_type, limit, source)
      */
     get: (cardId: string, params?: GetQueryParams<'/v1/pricing/{card_id}'>) =>
       this.client.GET('/v1/pricing/{card_id}', {
@@ -1158,7 +1938,7 @@ export class CardSightAI {
      * graded (per company → per grade) series, each further split by listing type.
      * Statistics are descriptive summaries of listings — not valuations.
      * @param cardId - Card UUID
-     * @param params - Query parameters (interval required; periods, as_of_date, listing_type, parallel_id, grade_id optional)
+     * @param params - Query parameters (interval required; periods, as_of_date, listing_type, parallel_id, grade_id, source optional)
      */
     timeseries: (cardId: string, params: GetQueryParams<'/v1/pricing/{card_id}/timeseries'>) =>
       this.client.GET('/v1/pricing/{card_id}/timeseries', {
@@ -1169,7 +1949,7 @@ export class CardSightAI {
      * Search completed sales pricing by free-text listing title.
      * Returns a flat, relevance-ranked list spanning multiple cards (including
      * listings never matched to a canonical card).
-     * @param params - Query parameters (q required; period, listing_type, limit optional)
+     * @param params - Query parameters (q required; period, listing_type, limit, source optional)
      */
     search: (params: GetQueryParams<'/v1/pricing/search'>) =>
       this.client.GET('/v1/pricing/search', { params: { query: params } })
@@ -1182,7 +1962,7 @@ export class CardSightAI {
     /**
      * Get active marketplace listings for a single card
      * @param cardId - Card UUID
-     * @param params - Optional query parameters (parallel_id, grade_id, listing_type, limit)
+     * @param params - Optional query parameters (parallel_id, grade_id, listing_type, limit, source)
      */
     get: (cardId: string, params?: GetQueryParams<'/v1/marketplace/{card_id}'>) =>
       this.client.GET('/v1/marketplace/{card_id}', {
@@ -1193,7 +1973,7 @@ export class CardSightAI {
      * Search active marketplace listings by free-text listing title.
      * Returns a flat, relevance-ranked list spanning multiple cards (including
      * listings never matched to a canonical card).
-     * @param params - Query parameters (q required; listing_type, limit optional)
+     * @param params - Query parameters (q required; listing_type, limit, source optional)
      */
     search: (params: GetQueryParams<'/v1/marketplace/search'>) =>
       this.client.GET('/v1/marketplace/search', { params: { query: params } })

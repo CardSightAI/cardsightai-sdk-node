@@ -33,6 +33,7 @@ The integration tests verify core endpoints, including:
 4. **Catalog Fields / Release Calendar / Identifiable Sets** - Verifies paginated list endpoints
 5. **Pricing Title Search** - Verifies free-text pricing search (`pricing.search()`)
 6. **Marketplace Title Search** - Verifies free-text marketplace search (`marketplace.search()`)
+7. **Inventory / Businesses / Listings** - Verifies the read-only calls `inventory.rawConditions()`, `businesses.list()`, and `listings.destinations()`
 
 ### Expected Output
 

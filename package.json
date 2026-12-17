@@ -1,7 +1,7 @@
 {
   "name": "cardsightai",
-  "version": "4.5.0",
-  "description": "TypeScript SDK for CardSight AI REST API",
+  "version": "5.0.0",
+  "description": "Official TypeScript SDK for the CardSight AI API: trading card recognition, pricing, inventory, and marketplace listings",
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",

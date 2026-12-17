@@ -7,8 +7,8 @@
 
 **Official TypeScript/JavaScript SDK for [CardSight AI](https://cardsight.ai) REST API**
 
-The most comprehensive trading card identification and collection management platform, covering **sports cards** (Baseball, Football, Basketball, Hockey, Soccer, MMA, Wrestling) and **trading card games** (Pokémon, Magic: The Gathering, One Piece), plus **Marvel** and **Disney** cards.
-**17M+ Trading Cards** • **12,000+ Identifiable Sets** • **AI-Powered Recognition** • **CardMagic Listing Images** • **Free Tier Available**
+**The world's fastest and most capable trading card recognition**, covering **sports cards** (Baseball, Football, Basketball, Hockey, Soccer, MMA, Wrestling) and **trading card games** (Pokémon, Magic: The Gathering, One Piece), plus **Marvel** and **Disney** cards.
+**17M+ Trading Cards** • **14,000+ Identifiable Sets** • **Inventory & eBay Listings** • **CardMagic Listing Images** • **Free Tier Available**
 
 **Quick Links:** [Getting Started](#getting-started) • [Installation](#installation) • [Examples](#usage-examples) • [API Documentation](https://api.cardsight.ai/documentation) • [Support](#support)
 
@@ -20,6 +20,8 @@ The most comprehensive trading card identification and collection management pla
 - **Multi-Card Detection** - Identify multiple cards in a single image with confidence scores
 - **Sports Cards, TCGs, Marvel & Disney** - Identification and catalog data for Baseball, Football, Basketball, Hockey, Soccer, MMA, and Wrestling, plus Pokémon, Magic: The Gathering, One Piece, Marvel, and Disney
 - **CardMagic** - Turn a phone photo into clean, listing-ready card images. No scanner or custom hardware required
+- **Inventory Management** - Track the card stock of your business, or your clients' businesses: what you have, where it is, what it cost you, and what you sold it for
+- **Marketplace Listings** - List your cards for sale on eBay, then update or end the listings
 - **Parallel Identification (beta)** - Ranked parallel variant candidates with per-entry confidence tiers, launched for baseball
 - **Flexible Metadata via Fields** - Search and surface arbitrary card properties (HP, Rarity, Artist, Mana Cost, etc.) across any trading card game
 - **Universal Compatibility** - Works in Node.js, browsers, and edge runtimes
@@ -41,6 +43,8 @@ The most comprehensive trading card identification and collection management pla
 | **Collectors** | Manage collector profiles with names | `collectors.create()`, `collectors.update()` |
 | **Lists** | Track wanted cards (wishlists) | `lists.create()`, `lists.cards.add()` |
 | **Binders** | Organize collection subsets | `collections.binders.create()` |
+| **Inventory** | Track the card stock of your business, or your clients' businesses: items, locations, images, grading, sales, history | `businesses.create()`, `inventory.create()`, `inventory.items.add()`, `inventory.items.sales.record()` |
+| **Marketplace Listings** | List your own cards for sale on eBay and manage the listings | `listings.preview()`, `listings.create()`, `listings.update()`, `listings.end()` |
 | **Pricing** | Completed sales data for cards; candlestick price time series; free-text title search | `pricing.get()`, `pricing.bulk()`, `pricing.timeseries()`, `pricing.search()` |
 | **Marketplace** | Active marketplace listings for cards; free-text title search | `marketplace.get()`, `marketplace.search()` |
 | **Population Reports** | Graded population counts by card, set, or release | `population.card()`, `population.set()`, `population.release()` |
@@ -1029,6 +1033,7 @@ const filtered = await client.pricing.get('card_uuid', {
   grade_id: 'grade_uuid',        // Specific grade (omit for all)
   period: '90d',                  // Any combo: "7d", "2w", "3m", "1y", "all"
   listing_type: 'both',          // auction, fixed, both
+  source: 'ebay',                 // One marketplace: ebay, fanatics (omit for all)
   limit: 50                       // Max records per section
 });
 
@@ -1082,6 +1087,8 @@ if (bulk.data) {
   }
 }
 ```
+
+`source` limits results to one marketplace, and statistics are then computed from that marketplace alone. All pricing and marketplace methods accept it (v5.0.0+).
 
 ### Price Time Series (Candlestick Rollups)
 
@@ -1170,7 +1177,7 @@ if (results.data) {
 
 ### Marketplace (Active Listings)
 
-Get currently active marketplace listings for cards:
+Get currently active marketplace listings for cards. To list your own cards for sale, see [Marketplace Listings](#marketplace-listings-sell-your-cards).
 
 ```typescript
 // Get active listings for a card
@@ -1414,7 +1421,8 @@ await client.collections.cards.add(collection.data!.id, [
     quantity: 1,
     buyPrice: '50.00',    // Store purchase price
     buyDate: '2024-01-15', // Track purchase date
-    gradeId: 'grade_uuid'  // Optional: PSA 10, BGS 9.5, etc.
+    gradeId: 'grade_uuid',  // Optional: PSA 10, BGS 9.5, etc.
+    certNumber: '12345678'  // Optional: cert number on the slab
   }
 ]);
 
@@ -1500,6 +1508,370 @@ const listCards = await client.lists.cards.list('list_uuid');
 // Remove card from list when acquired
 await client.lists.cards.delete('list_uuid', 'card_uuid');
 ```
+
+### Inventory Management
+
+Track the card stock of your business, or of your clients' businesses if you build software for card shops and dealers (v5.0.0+). You can see what you have, where it is, what it cost you, and what you sold it for. These endpoints are free.
+
+Your stock is organized like this:
+
+- **Business** - Your business, or one of your clients'. You can manage multiple businesses, each with its own inventories, SKUs, and sales.
+- **Inventory** - A stock of cards in a business, such as your store or your card show stock. A business can have several.
+- **Location** - A place in an inventory where you keep cards, such as your display case. Optional.
+- **Item** - Identical copies of a card, with what you paid and what you are asking for them.
+
+#### Set Up and Add Stock
+
+```typescript
+// Create your business, an inventory, and a location.
+// Working for clients? Create a business for each one, and keep your own ID for it.
+const business = await client.businesses.create({
+  name: 'Main Street Cards',
+  externalReference: 'client-1042'   // Optional: find it later with businesses.list()
+});
+const inventory = await client.inventory.create({
+  businessId: business.data!.id,
+  name: 'Store'
+});
+const inventoryId = inventory.data!.id;
+const displayCase = await client.inventory.locations.create(inventoryId, { name: 'Display case' });
+
+// The conditions an ungraded card can have, best first
+const conditions = await client.inventory.rawConditions();
+for (const condition of conditions.data?.conditions ?? []) {
+  console.log(condition.code, condition.sportsLabel, condition.tcgLabel);  // e.g. near_mint
+}
+
+// Add copies of a card to your stock
+const added = await client.inventory.items.add(inventoryId, {
+  cardId: 'card_uuid',
+  quantity: 3,
+  rawCondition: 'near_mint',
+  unitCost: '4.50',       // What you paid for one copy
+  askingPrice: '12.00',   // What you are asking for one copy
+  locationId: displayCase.data!.id,
+  customFields: { BOX: 'A12' }
+});
+
+// 'created', or 'merged' when the copies went to an identical item you already had
+console.log(added.data?.result, added.data?.item.id, added.data?.item.sku.code);
+```
+
+Add up to 500 rows at once with `items.bulkAdd()`. It needs an idempotency key (see [Safe Retries](#safe-retries)). A row can carry the `grading` of an identification result as is:
+
+```typescript
+import type { CardDetection } from 'cardsightai';
+
+const scan = await client.identify.card(imageFile);
+const detections: CardDetection[] = scan.data?.detections ?? [];
+const rows = detections.flatMap((detection) =>
+  detection.card.id
+    ? [{ cardId: detection.card.id, quantity: 1, grading: detection.grading }]
+    : []
+);
+
+if (rows.length > 0) {
+  const bulk = await client.inventory.items.bulkAdd(
+    'inventory_uuid',
+    { items: rows },
+    { idempotencyKey: crypto.randomUUID() }
+  );
+
+  // Each row is saved or refused on its own. Send only the corrected rows again, under a new key.
+  for (const row of bulk.data?.results ?? []) {
+    if (row.status === 'error') {
+      console.log(`Row ${row.index}: ${row.error?.code} ${row.error?.message}`);
+    }
+  }
+}
+```
+
+#### Find and Change Items
+
+```typescript
+// Filter, sort, and page through your items
+const items = await client.inventory.items.list('inventory_uuid', {
+  graded: 'false',             // 'true' or 'false'
+  customField: ['BOX:A12'],    // KEY:value; an item must match every entry
+  sort: 'askingPrice',         // createdAt (default), quantity, unitCost, askingPrice
+  order: 'desc',
+  limit: 50,                   // Default 25, max 100
+  offset: 0
+});
+console.log(`${items.data?.totalCount} items`);
+
+// Find an item by your own code, wherever it is in your business
+const found = await client.businesses.items('business_uuid', { referenceCode: 'SHELF-0042' });
+
+// Change fields. Fields you leave out stay as they are; null clears one.
+await client.inventory.items.update('inventory_uuid', 'item_uuid', {
+  askingPrice: '15.00',
+  notes: null
+});
+
+// A new quantity needs the quantity you last read. It fails with 409 if that has changed since.
+await client.inventory.items.update('inventory_uuid', 'item_uuid', {
+  quantity: 5,
+  expectedQuantity: 3
+});
+
+// Split copies off into a new item, here to price one apart
+await client.inventory.items.split('inventory_uuid', 'item_uuid', {
+  quantity: 1,
+  changes: { askingPrice: '20.00' }
+});
+
+// Move copies to another inventory of your business
+await client.inventory.items.transfer('inventory_uuid', 'item_uuid', {
+  toInventoryId: 'other_inventory_uuid',
+  quantity: 2                  // Leave out to move all copies
+});
+
+// Write off lost or damaged copies
+await client.inventory.items.removeStock('inventory_uuid', 'item_uuid', {
+  quantity: 1,
+  reason: 'Water damage'
+});
+
+// Delete an item, such as one added by mistake
+await client.inventory.items.delete('inventory_uuid', 'item_uuid', { reason: 'Added twice' });
+```
+
+`removeStock()` writes off copies and keeps the item. `delete()` hides the item itself.
+
+#### Item Images
+
+An item holds up to 12 images: one `front`, one `back`, and any number of `corners` and `other`. A new front or back replaces the current one.
+
+```typescript
+// Add an image (JPEG, PNG, WebP, or HEIC; max 10MB)
+const photo = await client.inventory.items.images.add('inventory_uuid', 'item_uuid', imageFile, {
+  role: 'front'                // front, back, corners, other
+});
+
+// List the images, then download one as a Blob
+const photos = await client.inventory.items.images.list('inventory_uuid', 'item_uuid');
+const thumb = await client.inventory.items.images.get(
+  'inventory_uuid',
+  'item_uuid',
+  photo.data!.imageId,
+  { size: 'thumb' }            // Leave out for the full-size image
+);
+```
+
+#### Grading Submissions
+
+Keep track of the cards you send to a grading company, and record the grades when they come back:
+
+```typescript
+// Send ungraded copies to a grading company
+const sent = await client.inventory.items.grading.send('inventory_uuid', 'item_uuid', {
+  gradingCompanyId: 'company_uuid',    // From client.grades.companies.list()
+  submissionReference: 'SUB-1001',
+  quantity: 2                          // Leave out to send all copies
+});
+
+// Record what came back, one entry per copy. Copies you leave out stay out for grading.
+const returned = await client.inventory.items.grading.return(
+  'inventory_uuid',
+  sent.data!.item.id,                  // The item that is out, not always the one you sent from
+  {
+    results: [
+      { gradeId: 'grade_uuid', certNumber: '12345678' },
+      { ungraded: true, reason: 'Trimmed' }
+    ],
+    feePerCard: '25.00'                // Added to the cost of every copy in this call
+  },
+  { idempotencyKey: crypto.randomUUID() }
+);
+
+for (const slab of returned.data?.slabs ?? []) {
+  console.log(`${slab.card.name}: ${slab.grade?.company.name} ${slab.grade?.value}`);
+}
+```
+
+Copies that are out for grading can't be sold, split, transferred, or written off.
+
+#### Sales
+
+Record what you sell, and see your margin on each sale:
+
+```typescript
+// Record a sale. soldPrice is the total for all the copies, not a price per copy.
+const sold = await client.inventory.items.sales.record('inventory_uuid', 'item_uuid', {
+  quantity: 2,
+  soldPrice: '30.00',
+  soldDate: '2026-12-17',
+  channel: 'card show',
+  orderReference: 'ORDER-77'
+});
+console.log(`Margin: ${sold.data?.sale.margin}`);        // null when the cost is unknown
+console.log(`Copies left: ${sold.data?.item?.quantity}`);
+
+// List sales by sold date
+const decemberSales = await client.inventory.sales.list('inventory_uuid', {
+  from: '2026-12-01',
+  to: '2026-12-31',
+  includeReversed: false
+});
+
+// A sale can't be edited, only reversed. The copies go back into stock.
+await client.inventory.sales.reverse(sold.data!.sale.id, { reason: 'Buyer returned it' });
+```
+
+Recording a sale with the same `channel` and `orderReference` for an item writes nothing new: you get the first sale back with `duplicate: true`.
+
+#### Stock Reports and History
+
+See what you have on hand, what it cost you, and everything that changed. Get each report for one of your inventories (`client.inventory.*`) or for your whole business (`client.businesses.*`):
+
+```typescript
+// Copies on hand per card, or per card and condition
+const onHand = await client.businesses.onHand('business_uuid', { groupBy: 'condition' });
+for (const row of onHand.data?.rows ?? []) {
+  console.log(`${row.card.name}: ${row.onHand} on hand, ${row.outForGrading} out for grading`);
+}
+
+// What your stock cost you, per currency. Copies with no cost are counted apart, not included.
+const value = await client.businesses.value('business_uuid');
+for (const entry of value.data?.byCurrency ?? []) {
+  console.log(`${entry.currency} ${entry.costValue} (${entry.quantityWithoutCost} without a cost)`);
+}
+
+// Every change to your stock, newest first
+const history = await client.inventory.movements('inventory_uuid', {
+  type: ['sold', 'removed'],
+  from: '2026-12-01T00:00:00Z'         // ISO 8601 with an offset or Z
+});
+
+// The SKUs of your business. Rename one to use your own code.
+const skus = await client.businesses.skus.list('business_uuid', { cardId: 'card_uuid' });
+await client.businesses.skus.update('business_uuid', 'sku_uuid', { code: 'GRIFFEY-89UD-NM' });
+```
+
+#### Safe Retries
+
+The methods that change stock take an idempotency key as their last argument. If a request times out, send it again with the same key: within 24 hours, the change is applied only once and you get the first answer again. The key is required for `items.bulkAdd()` and optional for `items.add()`, `update()`, `removeStock()`, `split()`, `transfer()`, `grading.send()`, `grading.return()`, `sales.record()`, and `sales.reverse()`.
+
+```typescript
+const options = { idempotencyKey: crypto.randomUUID() };   // Keep it for the retry
+
+const result = await client.inventory.items.add(
+  'inventory_uuid',
+  { cardId: 'card_uuid', quantity: 1 },
+  options
+);
+
+// 'true' when this is the stored answer to an earlier request
+console.log(result.response.headers.get('Idempotent-Replayed'));
+```
+
+### Marketplace Listings (Sell Your Cards)
+
+List your own cards for sale as fixed-price (Buy It Now) listings on eBay US (v5.0.0+). To look up listings that are already on the market, see [Marketplace](#marketplace-active-listings). These endpoints are free.
+
+Posting, refreshing, updating, and ending a listing need the **seller's eBay OAuth user access token**, which your app gets from eBay with the seller's consent. You send it as `access_token` with each request. CardSight AI uses it for that request only and never stores it.
+
+```typescript
+// 1. See where you can list, and what each destination needs
+const destinations = await client.listings.destinations();
+for (const destination of destinations.data?.destinations ?? []) {
+  console.log(destination.display_name, destination.scopes);   // OAuth scopes the seller must grant
+  for (const setting of destination.settings) {
+    console.log(`  ${setting.name}${setting.required ? ' (required)' : ''}: ${setting.description}`);
+  }
+}
+
+// 2. Describe what to list: here, a card from your inventory
+const listing = {
+  card: {
+    card_id: 'card_uuid',
+    raw_condition: 'near_mint' as const,  // Or grade_id with cert_number for a graded card
+    sku: 'item_uuid'                      // Your own code, unique to what you list
+  },
+  image_ids: ['image_uuid'],              // 1 to 12 images of your inventory items or collection cards
+  price: 24.99,                           // USD. Always yours: the API never suggests a price
+  quantity: 1
+};
+const settings = {
+  fulfillment_policy_id: 'policy_id',
+  payment_policy_id: 'policy_id',
+  return_policy_id: 'policy_id',
+  merchant_location_key: 'location_key'
+};
+
+// 3. Preview it. This posts nothing and takes no token.
+const preview = await client.listings.preview({
+  ...listing,
+  destinations: [{ destination: 'ebay', environment: 'sandbox', settings }]
+});
+for (const destination of preview.data?.destinations ?? []) {
+  console.log(`${preview.data?.title}: ready = ${destination.ready}`);
+  for (const issue of destination.blocking) console.log(`  ${issue.field}: ${issue.message}`);
+}
+
+// 4. Post it
+const posted = await client.listings.create({
+  ...listing,
+  link_inventory_item_id: 'item_uuid',    // Optional: link the listing to an inventory item
+  destinations: [
+    {
+      destination: 'ebay',
+      environment: 'sandbox',             // 'production' for a real listing
+      idempotency_key: crypto.randomUUID(),
+      access_token: 'seller_ebay_token',
+      settings
+    }
+  ]
+});
+
+// 5. Check each destination: one that fails does not throw
+for (const result of posted.data?.destinations ?? []) {
+  if (result.status === 'posted' || result.status === 'already_listed') {
+    console.log(`Listed: ${result.url} (listing ${result.listing_id})`);
+  } else {
+    console.log(`${result.status}: ${result.error?.message} (${result.error?.user_action})`);
+    for (const issue of result.blocking) console.log(`  ${issue.field}: ${issue.message}`);
+  }
+}
+```
+
+To list a card from a collection, send `collection_card_id` in place of `card`. The API then reads the card, its grade, and its front image from the collection, and `image_ids` is optional.
+
+| Result `status` | Meaning |
+|--------|---------|
+| `posted` | Listed by this request |
+| `already_listed` | This collection card or `sku` was already listed there; nothing was sent |
+| `duplicate` | A retry of an `idempotency_key` that had finished; see `original_status` |
+| `failed` | Nothing was listed; see `error` and `blocking` |
+| `unknown` | Sent, but the marketplace did not answer. Check the marketplace before you retry |
+
+If the request itself times out, send it again with the same `idempotency_key`. Within 24 hours, that never lists the card twice.
+
+Manage your listings with the `listing_id` from the result:
+
+```typescript
+const token = { access_token: 'seller_ebay_token' };
+
+// Listings you posted, newest first. `status` is the last one CardSight AI saw.
+const live = await client.listings.list({ status: 'posted', limit: 50 });
+console.log(`${live.data?.total_count} live listings`);
+
+// Ask the marketplace for the current state
+const current = await client.listings.refreshStatus('listing_uuid', token);
+console.log(current.data?.marketplace?.live_status);   // active, ended, or not_found
+
+// Change the price, quantity, title, description, or settings
+const changed = await client.listings.update('listing_uuid', { ...token, price: 19.99 });
+if (changed.data?.status !== 'ok') {
+  console.log(changed.data?.error?.message);           // A refused change does not throw
+}
+
+// End the listing
+await client.listings.end('listing_uuid', token);
+```
+
+Listings and inventory stay separate. A sale on eBay does not change your stock, so record it with `inventory.items.sales.record()`. While a listing linked to an inventory item is live, the item, its inventory, and its business can't be deleted (409 `INVENTORY_HAS_LINKED_LISTINGS`): end the listing first.
 
 ### Grading Information
 
@@ -1593,6 +1965,22 @@ const thumbnailBytes = thumbnail.data
   : undefined;
 ```
 
+A collection card can hold up to 12 images (v5.0.0+): one `front`, one `back`, and any number of `corners` and `other`. Manage them with `collections.cards.images`:
+
+```typescript
+// Add an image (JPEG, PNG, WebP, or HEIC; max 10MB). A new front or back replaces the current one.
+const added = await client.collections.cards.images.add('collection_uuid', 'card_uuid', imageFile, {
+  role: 'back',          // front, back, corners, other
+  source: 'cardmagic'    // Optional: upload (default) or cardmagic
+});
+
+// List the images, download one (Blob on `data`), then delete it
+const images = await client.collections.cards.images.list('collection_uuid', 'card_uuid');
+const imageId = added.data!.imageId;
+const back = await client.collections.cards.images.get('collection_uuid', 'card_uuid', imageId);
+await client.collections.cards.images.delete('collection_uuid', 'card_uuid', imageId);
+```
+
 Read the bytes from `result.data`, not from `result.response`. The SDK has already read the response body to build `data`, so calling `result.response.arrayBuffer()` throws `TypeError: Body is unusable`. Headers such as `result.response.headers.get('Content-Type')` are still available. `collections.cards.getImage()` and `getThumbnail()` return a `Blob` as of v4.4.1; earlier versions threw a `SyntaxError` on every successful response.
 
 ### Feedback System
@@ -1676,7 +2064,15 @@ import {
   FeedbackResponse,
   FeedbackStatus,
   CardMagicProcessParams,
-  CardMagicInfo
+  CardMagicInfo,
+  Business,
+  Inventory,
+  InventoryItem,
+  InventorySale,
+  CreateInventoryItemInput,
+  CreateListingsInput,
+  ListingsResponse,
+  ListingRecord
 } from 'cardsightai';
 
 // All methods are fully typed
@@ -1745,6 +2141,7 @@ try {
     // Access detailed error information
     console.error('Request details:', error.request);
     console.error('Response:', error.response);
+    console.error('Error code:', error.response?.code);  // e.g. 'INVENTORY_HAS_LINKED_LISTINGS'
 
     // Some errors are retryable
     if (error.status === 503) {
@@ -1821,10 +2218,15 @@ The SDK provides 100% coverage of all CardSight AI REST API endpoints:
 | **Catalog** | 20 | `catalog.search()`, `catalog.cards.*`, `catalog.sets.*`, `catalog.releases.*`, `catalog.fields.*`, `catalog.random.*` |
 | **Release Calendar** | 1 | `releaseCalendar.list()` |
 | **Collections** | 23 | `collections.*`, `collections.cards.*`, `collections.binders.*` |
+| **Collection Card Images** | 5 | `collections.cards.images.*` |
+| **Businesses** | 12 | `businesses.*`, `businesses.skus.*` |
+| **Inventory** | 34 | `inventory.*`, `inventory.locations.*`, `inventory.items.*`, `inventory.sales.*` |
+| **Listings** | 7 | `listings.*` |
 | **Collectors** | 5 | `collectors.*` |
 | **Lists** | 8 | `lists.*`, `lists.cards.*` |
 | **Pricing** | 4 | `pricing.get()`, `pricing.bulk()`, `pricing.timeseries()`, `pricing.search()` |
 | **Marketplace** | 2 | `marketplace.get()`, `marketplace.search()` |
+| **Population** | 3 | `population.card()`, `population.set()`, `population.release()` |
 | **Grades** | 3 | `grades.companies.*` |
 | **Autocomplete** | 6 | `autocomplete.*` |
 | **AI** | 1 | `ai.query()` |

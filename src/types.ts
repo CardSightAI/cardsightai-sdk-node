@@ -274,6 +274,122 @@ export interface CardMagicInfo {
   fallback?: string;
 }
 
+// Image types shared by collection cards and inventory items (v5.0.0)
+export type ImageRole = components['schemas']['ImageRole'];
+export type ImageSource = components['schemas']['ImageSource'];
+export type CollectionCardImage = components['schemas']['CollectionCardImage'];
+export type CollectionCardImagesResponse = components['schemas']['CollectionCardImagesResponse'];
+
+// Business and inventory types (v5.0.0)
+export type Business = components['schemas']['Business'];
+export type PaginatedBusinessesResponse = components['schemas']['PaginatedBusinessesResponse'];
+export type Inventory = components['schemas']['Inventory'];
+export type PaginatedInventoriesResponse = components['schemas']['PaginatedInventoriesResponse'];
+export type InventoryLocation = components['schemas']['InventoryLocation'];
+export type PaginatedInventoryLocationsResponse =
+  components['schemas']['PaginatedInventoryLocationsResponse'];
+export type InventoryCardSummary = components['schemas']['InventoryCardSummary'];
+export type InventoryItem = components['schemas']['InventoryItem'];
+export type PaginatedInventoryItemsResponse =
+  components['schemas']['PaginatedInventoryItemsResponse'];
+export type InventoryItemReceiveResult = components['schemas']['InventoryItemReceiveResult'];
+export type BulkAddInventoryItemsResult = components['schemas']['BulkAddInventoryItemsResult'];
+export type SplitInventoryItemResult = components['schemas']['SplitInventoryItemResult'];
+export type TransferInventoryItemResult = components['schemas']['TransferInventoryItemResult'];
+export type InventoryItemImage = components['schemas']['InventoryItemImage'];
+export type InventoryItemImagesResponse = components['schemas']['InventoryItemImagesResponse'];
+export type GradingSendResult = components['schemas']['GradingSendResult'];
+export type GradingReturnResponse = components['schemas']['GradingReturnResponse'];
+export type InventorySale = components['schemas']['InventorySale'];
+export type InventorySaleResult = components['schemas']['InventorySaleResult'];
+export type ReverseInventorySaleResult = components['schemas']['ReverseInventorySaleResult'];
+export type PaginatedInventorySalesResponse =
+  components['schemas']['PaginatedInventorySalesResponse'];
+export type InventoryMovement = components['schemas']['InventoryMovement'];
+export type PaginatedInventoryMovementsResponse =
+  components['schemas']['PaginatedInventoryMovementsResponse'];
+export type InventorySku = components['schemas']['InventorySku'];
+export type PaginatedInventorySkusResponse =
+  components['schemas']['PaginatedInventorySkusResponse'];
+export type InventoryOnHandRow = components['schemas']['InventoryOnHandRow'];
+export type PaginatedInventoryOnHandResponse =
+  components['schemas']['PaginatedInventoryOnHandResponse'];
+export type InventoryValue = components['schemas']['InventoryValue'];
+export type InventoryValueByCurrency = components['schemas']['InventoryValueByCurrency'];
+export type InventoryCostValue = components['schemas']['InventoryCostValue'];
+export type RawCondition = components['schemas']['RawCondition'];
+export type RawConditionList = components['schemas']['RawConditionList'];
+
+// Inventory request bodies (v5.0.0)
+export type CreateBusinessInput = components['schemas']['CreateBusinessInput'];
+export type UpdateBusinessInput = components['schemas']['UpdateBusinessInput'];
+export type CreateInventoryInput = components['schemas']['CreateInventoryInput'];
+export type UpdateInventoryInput = components['schemas']['UpdateInventoryInput'];
+export type CreateInventoryLocationInput = components['schemas']['CreateInventoryLocationInput'];
+export type UpdateInventoryLocationInput = components['schemas']['UpdateInventoryLocationInput'];
+export type CreateInventoryItemInput = components['schemas']['CreateInventoryItemInput'];
+export type UpdateInventoryItemInput = components['schemas']['UpdateInventoryItemInput'];
+export type BulkInventoryItemRowInput = components['schemas']['BulkInventoryItemRowInput'];
+export type BulkAddInventoryItemsInput = components['schemas']['BulkAddInventoryItemsInput'];
+export type RemoveInventoryStockInput = components['schemas']['RemoveInventoryStockInput'];
+export type SplitInventoryItemInput = components['schemas']['SplitInventoryItemInput'];
+export type TransferInventoryItemInput = components['schemas']['TransferInventoryItemInput'];
+export type GradingSendInput = components['schemas']['GradingSendInput'];
+export type GradingReturnInput = components['schemas']['GradingReturnInput'];
+export type GradingReturnGradedResultInput =
+  components['schemas']['GradingReturnGradedResultInput'];
+export type GradingReturnUngradedResultInput =
+  components['schemas']['GradingReturnUngradedResultInput'];
+export type CreateInventorySaleInput = components['schemas']['CreateInventorySaleInput'];
+export type ReverseInventorySaleInput = components['schemas']['ReverseInventorySaleInput'];
+export type UpdateInventorySkuInput = components['schemas']['UpdateInventorySkuInput'];
+
+// Listing types (v5.0.0)
+export type ListingDestination = components['schemas']['ListingDestination'];
+export type ListingDestinationSettingField =
+  components['schemas']['ListingDestinationSettingField'];
+export type ListingDestinationLimits = components['schemas']['ListingDestinationLimits'];
+export type ListListingDestinationsResponse =
+  components['schemas']['ListListingDestinationsResponse'];
+export type ListingPreview = components['schemas']['ListingPreview'];
+export type ListingPreviewDestination = components['schemas']['ListingPreviewDestination'];
+export type ListingSuggestions = components['schemas']['ListingSuggestions'];
+export type ListingSuggestionEntry = components['schemas']['ListingSuggestionEntry'];
+export type ListingsResponse = components['schemas']['ListingsResponse'];
+export type ListingDestinationResult = components['schemas']['ListingDestinationResult'];
+export type ListingDestinationError = components['schemas']['ListingDestinationError'];
+export type ListingIssue = components['schemas']['ListingIssue'];
+export type ListingCardSummary = components['schemas']['ListingCardSummary'];
+export type ListingRecord = components['schemas']['ListingRecord'];
+export type ListListingsResponse = components['schemas']['ListListingsResponse'];
+export type ManageListingResponse = components['schemas']['ManageListingResponse'];
+export type MarketplaceListingState = components['schemas']['MarketplaceListingState'];
+
+// Listing request bodies (v5.0.0)
+export type CreateListingsInput = components['schemas']['CreateListingsInput'];
+export type PreviewListingInput = components['schemas']['PreviewListingInput'];
+export type UpdateListingInput = components['schemas']['UpdateListingInput'];
+export type ListingTokenRequestInput = components['schemas']['ListingTokenRequestInput'];
+export type ListingCardInput = components['schemas']['ListingCardInput'];
+export type ListingDetailsInput = components['schemas']['ListingDetailsInput'];
+export type ListingDestinationRequestInput =
+  components['schemas']['ListingDestinationRequestInput'];
+export type ListingPreviewDestinationRequestInput =
+  components['schemas']['ListingPreviewDestinationRequestInput'];
+
+/** The fields sent with an image for a collection card or inventory item (v5.0.0) */
+export type ImageUploadDetails = Omit<components['schemas']['AddInventoryItemImageInput'], 'image'>;
+
+/** Options for the inventory methods that change stock (v5.0.0) */
+export interface IdempotencyOptions {
+  /**
+   * A key of your own (1 to 255 characters, such as a UUID) that makes a retry safe. Sending the
+   * same request with the same key within 24 hours returns the first answer instead of applying
+   * the change again; another request with that key is refused (409).
+   */
+  idempotencyKey?: string;
+}
+
 export interface CardDetection {
   confidence: 'High' | 'Medium' | 'Low';
   card: DetectedCard;

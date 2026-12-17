@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-17
+
+This release adds inventory management and marketplace listings. The major version marks the size of the addition: nothing was removed or renamed, and code written for 4.5.0 needs no changes.
+
+### Added
+
+- **Inventory management** — Track the card stock of your business, or of your clients' businesses, with two new namespaces. These endpoints are free.
+  - `businesses` lets you manage multiple businesses, such as several of your own or one for each client (`list`, `create`, `get`, `update`, `delete`). Each business has its own inventories, SKUs, and sales, and you can store your own ID for it in `externalReference`. Reports cover all the inventories of a business: `items()`, `onHand()`, `value()`, `movements()`, and `sales()`. `skus.list()` and `skus.update()` manage its SKUs.
+  - `inventory` manages inventories (`list`, `create`, `get`, `update`, `delete`) and their `locations`, with the reports `onHand()`, `value()`, and `movements()`. `rawConditions()` lists the conditions an ungraded card can have.
+  - `inventory.items` adds stock one row at a time (`add()`) or up to 500 rows at once (`bulkAdd()`), and has `list()`, `get()`, `update()`, `split()`, `transfer()`, `removeStock()`, `delete()`, and `movements()`.
+  - `inventory.items.images` manages up to 12 images per item, `inventory.items.grading` sends copies to a grading company and records their return, and `inventory.items.sales` records and lists sales.
+  - `inventory.sales` lists the sales of an inventory and reverses a sale.
+- **Safe retries** — The inventory methods that change stock take an `{ idempotencyKey }` as their last argument. Sending a request again with the same key within 24 hours applies the change once and returns the first answer. The key is required for `inventory.items.bulkAdd()`.
+- **Marketplace listings** — The new `listings` namespace lists your own cards for sale on eBay US as Buy It Now listings: `destinations()`, `preview()`, `create()`, `list()`, `refreshStatus()`, `update()`, and `end()`. Posting and managing a listing use the seller's own eBay OAuth token, sent with each request and never stored. A destination that fails does not throw, so check `outcome` and each result's `status`. These endpoints are free.
+- **Multiple images per collection card** — `collections.cards.images` manages up to 12 images per card (front, back, corners, and other): `list()`, `add()`, `get()`, `update()`, and `delete()`.
+- **`source` filter on pricing and marketplace** — `pricing.get()`, `pricing.bulk()`, `pricing.timeseries()`, `pricing.search()`, `marketplace.get()`, and `marketplace.search()` accept `source` (`"ebay"` or `"fanatics"`) to use one marketplace only. Limits, outlier filtering, and statistics are then computed from that marketplace alone.
+- **Cert numbers on collection cards** — Collection cards have an optional `certNumber`, which you can set in `collections.cards.add()` and `collections.cards.update()`.
+- New exported types for the request bodies and responses above, such as `InventoryItem`, `CreateInventoryItemInput`, `ListingsResponse`, and `CreateListingsInput`, plus `IdempotencyOptions` and `ImageUploadDetails`.
+
 ## [4.5.0] - 2026-12-07
 
 ### Fixed

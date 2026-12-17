@@ -159,6 +159,26 @@ describe('CardSightAI SDK Integration Tests', () => {
     );
   });
 
+  test('Inventory - Raw Conditions (v5.0.0)', async () => {
+    const response = await client.inventory.rawConditions();
+    assert.ok(response.data, 'Response should have data');
+    assert.ok(response.data.conditions.length > 0, 'There should be at least one condition');
+    assert.ok(response.data.conditions[0].code, 'Condition should have a code');
+  });
+
+  test('Businesses - List (v5.0.0)', async () => {
+    const response = await client.businesses.list({ limit: 5 });
+    assert.ok(response.data, 'Response should have data');
+    assert.ok(Array.isArray(response.data.businesses), 'businesses should be an array');
+    assert.ok(typeof response.data.totalCount === 'number', 'Response should include totalCount');
+  });
+
+  test('Listings - Destinations (v5.0.0)', async () => {
+    const response = await client.listings.destinations();
+    assert.ok(response.data, 'Response should have data');
+    assert.ok(Array.isArray(response.data.destinations), 'destinations should be an array');
+  });
+
 });
 
 console.log('\n✅ All integration tests passed!\n');

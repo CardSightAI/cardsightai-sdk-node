@@ -66,6 +66,16 @@ const imageMethods = [
     path: (cardId) => `/v1/collection/collection-1/cards/${cardId}/image/thumb`
   },
   {
+    name: 'collections.cards.images.get',
+    call: (c, imageId) => c.collections.cards.images.get('collection-1', 'card-1', imageId),
+    path: (imageId) => `/v1/collection/collection-1/cards/card-1/images/${imageId}`
+  },
+  {
+    name: 'inventory.items.images.get',
+    call: (c, imageId) => c.inventory.items.images.get('inventory-1', 'item-1', imageId),
+    path: (imageId) => `/v1/inventory/inventory-1/items/item-1/images/${imageId}`
+  },
+  {
     name: 'images.getCard',
     call: (c, cardId) => c.images.getCard(cardId),
     path: (cardId) => `/v1/images/cards/${cardId}`
@@ -103,3 +113,19 @@ for (const method of imageMethods) {
     });
   });
 }
+
+test('the multi-image methods ask for a thumbnail with size', async () => {
+  await client().collections.cards.images.get('collection-1', 'card-1', 'image-1', {
+    size: 'thumb'
+  });
+  assert.strictEqual(
+    lastRequestUrl,
+    '/v1/collection/collection-1/cards/card-1/images/image-1?size=thumb'
+  );
+
+  await client().inventory.items.images.get('inventory-1', 'item-1', 'image-1', { size: 'thumb' });
+  assert.strictEqual(
+    lastRequestUrl,
+    '/v1/inventory/inventory-1/items/item-1/images/image-1?size=thumb'
+  );
+});

@@ -1665,6 +1665,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/collection/{collectionId}/cards/{cardId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List collection card images
+         * @description The current images of a card in your collection: front, back, corners, then other, each role in position order. Replaced and deleted images are not listed.
+         */
+        get: operations["listCollectionCardImages"];
+        put?: never;
+        /**
+         * Add an image to a collection card
+         * @description Upload one image of a card in your collection, as multipart/form-data with the file, a `role` (front, back, corners or other) and an optional `source` (upload or cardmagic, default upload). A card holds at most 12 current images (409 IMAGE_LIMIT beyond that). A new front or back replaces the current one and does not add to the count; corners and other images add up, each at the next position in its role. Maximum file size: 10MB (413 IMAGE_TOO_LARGE beyond that). Accepts JPEG, PNG, WebP and HEIC; the image is stored as a JPEG at most 1600px on its long edge, with a 250px thumbnail.
+         */
+        post: operations["addCollectionCardImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collection/{collectionId}/cards/{cardId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a collection card image
+         * @description The JPEG bytes of one current image of a card in your collection. Add `?size=thumb` for the thumbnail.
+         */
+        get: operations["getCollectionCardImageById"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a collection card image
+         * @description Deletes one current image of a card in your collection. Deleting the front (or back) leaves the card without one: an earlier, replaced front does not come back. Returns 204 No Content.
+         */
+        delete: operations["deleteCollectionCardImage"];
+        options?: never;
+        head?: never;
+        /**
+         * Reorder a collection card image
+         * @description Sets the position of a corners or other image within its role. Images of a role are listed by position, then by upload order; other images keep their positions. Front and back images have no position (400).
+         */
+        patch: operations["updateCollectionCardImage"];
+        trace?: never;
+    };
     "/v1/collection/{collectionId}/cards/{cardId}/image": {
         parameters: {
             query?: never;
@@ -1680,7 +1732,7 @@ export interface paths {
         put?: never;
         /**
          * Upload collection card image
-         * @description Upload a photo of a card in your collection. Maximum file size: 2MB. Accepts JPEG, PNG, WebP, and HEIC formats.
+         * @description Upload a photo of a card in your collection. Maximum file size: 10MB. Accepts JPEG, PNG, WebP, and HEIC formats.
          */
         post: operations["uploadCollectionCardImage"];
         delete?: never;
@@ -2533,6 +2585,844 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listings/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List marketplace listing destinations
+         * @description Returns every marketplace a card can be listed to, with what a client needs to post there: availability, the OAuth scopes the seller must consent to, the per-destination `settings` it accepts (and which are required), and limits such as maximum title length, images and quantity.
+         *
+         *     The seller's marketplace token is sent per request as `destinations[].access_token` on create; CardSight AI uses it for that one request and never stores it. Not billed.
+         */
+        get: operations["listListingDestinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a listing
+         * @description Builds the listing for one card and renders what each destination would post (title, category, aspects, condition, images), with blocking issues and warnings per destination.
+         *
+         *     What is listed is exactly one of: `collection_card_id` (your collection card: the API reads the card, its grade and its current front image) or `card` (a catalog card you describe: `card_id`, optional `parallel_id`, `grade_id` with `cert_number`, or `raw_condition`, and your own `sku`; nothing is read from your collection or inventory). `image_ids` (1 to 12 current images of your collection cards or inventory items, in marketplace order) is required with `card` and replaces the current front with `collection_card_id`; an image that is not yours or not current is 404 `LISTING_IMAGE_NOT_FOUND`. An ungraded `card` needs `raw_condition` or `settings.card_condition_id`, else 422 `LISTING_CONDITION_REQUIRED` (eBay has no Damaged condition: `damaged` is sent as eBay's lowest condition, Poor or Heavily Played, with a `CONDITION_ASSUMED` warning; describe the damage in `description`). An unknown `card_id` is 404 `LISTING_CARD_NOT_FOUND`; an unknown `parallel_id` or `grade_id`, or a parallel that does not exist for the card, is 400 `LISTING_DETAILS_INVALID`.
+         *
+         *     Makes no marketplace call, takes no token and writes nothing. A destination entry here has no `access_token` or `idempotency_key` (400).
+         *
+         *     A field the request does not define, anywhere in the body, is 400 `VALIDATION_ERROR`; inside `settings` each destination checks its own keys and values, and one it does not declare or accept is a blocking issue (`ready: false`) on `settings.<key>` (an eBay `card_condition_id` must be a Card Condition of the listing's category). No pricing data is returned: `price` is always the caller's.
+         *
+         *     Optional, all off by default (a request without them is answered exactly as before): `details` (serial number, rookie, autograph, memorabilia, team, parallel confirmed) shape the title, description and aspects; `optimize_title: false` uses `title` verbatim (required, never shortened); `suggest_details: true` adds `suggestions`, a report of what is known, missing or unconfirmed and what the title dropped to fit. A `details.serial_number` that is not a valid n/N for this card is 400 `LISTING_DETAILS_INVALID`; a `details` shape error (unknown key, wrong type, serial over 20 characters, a team empty after trimming, over 64 characters or not one line) is 400 `VALIDATION_ERROR`. Not billed.
+         */
+        post: operations["previewListing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the listings posted through CardSight
+         * @description Returns the caller's listings, newest first, filtered by collection card, catalog card (`card_id`, both kinds of listing), linked inventory item (`inventory_item_id`; an item that is not yours matches nothing), destination, environment or status, with `limit` (1 to 100, default 25) and `offset`.
+         *
+         *     `status` is what CardSight last observed (`status_observed_at`), never a live check: `POST /v1/listings/{id}/status` refreshes one listing. Makes no marketplace call and takes no token. Not billed.
+         */
+        get: operations["listListings"];
+        put?: never;
+        /**
+         * List a card on one or more marketplaces
+         * @description Posts one card to up to 5 destinations with the seller's own marketplace token (`destinations[].access_token`), which is used for this request only and never stored or logged.
+         *
+         *     What is listed is exactly one of: `collection_card_id` (your collection card: the API reads the card, its grade and its current front image) or `card` (a catalog card you describe: `card_id`, optional `parallel_id`, `grade_id` with `cert_number`, or `raw_condition`, and your own `sku`; nothing is read from your collection or inventory). `image_ids` (1 to 12 current images of your collection cards or inventory items, in marketplace order) is required with `card` and replaces the current front with `collection_card_id`; an image that is not yours or not current is 404 `LISTING_IMAGE_NOT_FOUND`. An ungraded `card` needs `raw_condition` or `settings.card_condition_id`, else 422 `LISTING_CONDITION_REQUIRED` (eBay has no Damaged condition: `damaged` is sent as eBay's lowest condition, Poor or Heavily Played, with a `CONDITION_ASSUMED` warning; describe the damage in `description`). An unknown `card_id` is 404 `LISTING_CARD_NOT_FOUND`; an unknown `parallel_id` or `grade_id`, or a parallel that does not exist for the card, is 400 `LISTING_DETAILS_INVALID`.
+         *
+         *     A `card` listing is posted under the marketplace SKU `csk-{sku}`; one live listing per `sku` per destination and environment, so posting the same `sku` again answers `already_listed`. Its `quantity` is never checked against stock.
+         *
+         *     `access_token` is required for a destination whose `token_type` is `oauth2_user_access_token` (else 400).
+         *
+         *     A field the request does not define, anywhere in the body, is 400 `VALIDATION_ERROR`; inside `settings` each destination checks its own keys and values, and one it does not declare or accept is a blocking issue on `settings.<key>` (an eBay `card_condition_id` must be a Card Condition of the listing's category).
+         *
+         *     Returns 200 with an `outcome` roll-up and one result per destination: `posted`, `failed` (see `error.user_action`, and `blocking` for a `DESTINATION_VALIDATION_FAILED`), `duplicate` (a retry of a finished `idempotency_key`), `unknown` (sent without an answer: check the marketplace before retrying) or `already_listed` (this collection card or sku was already posted to that destination; nothing is sent). Request-level problems are 400 (validation, quantity above the card's, a destination repeated), 404 (card missing or not yours, an image not found, the item to link not found) and 422 (no front image, no condition).
+         *
+         *     Optional, create only: `link_inventory_item_id` (one of your inventory items) links each destination that ends `posted` or `already_listed` to that item. **Linking a listing to an inventory item means the item cannot be deleted while that listing is live. End the listing first.** Nothing else changes: nothing is read from the item, stock is not reserved, quantities are not compared, and a sale does not touch the listing. An item that is not found or not yours (unknown or deleted) is 404 `LISTING_ITEM_NOT_FOUND` before anything is posted. Each such result carries `inventory_item_id`. A listing already linked to another item keeps that link (warning `LISTING_LINKED_TO_OTHER_ITEM`); a link that could not be written leaves the listing posted with the warning `LISTING_LINK_FAILED`. There is no unlink.
+         *
+         *     Optional, as on preview: `details` shape the title, description and aspects, and `optimize_title: false` uses `title` verbatim. Leaving them out changes nothing. `details` are used for this request only, never stored or logged. A `details.serial_number` that is not a valid n/N for this card is 400 `LISTING_DETAILS_INVALID`; a `details` shape error (unknown key, wrong type, serial over 20 characters, a team empty after trimming, over 64 characters or not one line) is 400 `VALIDATION_ERROR`; `optimize_title: false` without `title` is 400 `LISTING_TITLE_REQUIRED`.
+         *
+         *     Not billed.
+         */
+        post: operations["createListings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh a listing's status from the marketplace
+         * @description Asks the marketplace for the listing's current state with the seller's token (`access_token`, used for this request only and never stored or logged) and records what it saw: `posted` while the listing is live, `ended` otherwise.
+         *
+         *     Returns 200 with `status` `ok` and `marketplace`, or `failed` with an `error` (an expired token, for example). 404 when the id is not one of the caller's listings. Not billed.
+         */
+        post: operations["refreshListingStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a live listing
+         * @description Changes the price, quantity, title, description or settings (eBay: policy ids, merchant location, best offer and its auto-accept and auto-decline prices) of a live listing with the seller's token (`access_token`, used for this request only). Only the fields sent change; at least one is required. `settings` `category_id` and `card_condition_id` are accepted but not applied (a live listing keeps its category and condition); a settings key the destination does not declare is `failed` with `DESTINATION_VALIDATION_FAILED` on `settings.<key>`, before any marketplace call. Any other field the request does not define is 400 `VALIDATION_ERROR`. `description` is free text appended to the generated description, as on create. Send the same `details` you sent on create with a `description` change: the generated lines are rebuilt from the catalog card with them, so without them the serial line falls back to the print run and the team line is left out; the update does not change item specifics (the eBay Team aspect included). `details` never count as a change on their own; a bad `details.serial_number` is 400 `LISTING_DETAILS_INVALID`. A listing made from `card` keeps only the catalog card and the sku, so its description cannot be rebuilt: a `description` change is 422 `LISTING_DETAILS_INVALID` (end the listing and create it again); its `title` is used as sent and its `quantity` is not checked against stock.
+         *
+         *     Returns 200 with `status` `ok`, `failed` (see `error`; `DESTINATION_LISTING_NOT_FOUND` means the listing is no longer live and the record is marked ended) or `unknown` (sent without an answer: check the marketplace before retrying). 404 when the id is not one of the caller's listings, 409 `LISTING_ENDED` when CardSight observed it ended. eBay allows 250 revisions per listing per day. Not billed.
+         */
+        patch: operations["updateListing"];
+        trace?: never;
+    };
+    "/v1/listings/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a listing
+         * @description Ends the listing on the marketplace with the seller's token (`access_token`, used for this request only) and records it as ended. Relisting is a new `POST /v1/listings`.
+         *
+         *     Idempotent: a listing already ended (on the marketplace or in CardSight's record) answers 200 `ok`; when the record is already ended no marketplace call is made and `marketplace` is null. 404 when the id is not one of the caller's listings. Not billed.
+         */
+        post: operations["endListing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the SKUs of a business
+         * @description Lists the business's SKUs, newest first, each with its kind and `quantity`: the copies on hand of available items in the business's inventories (0 when none). Filters: `code` (ignoring letter case) and `cardId`. An unknown `cardId` gives an empty page. Not billed.
+         */
+        get: operations["listInventorySkus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/skus/{skuId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a SKU
+         * @description Sets the SKU's code to a code of your own (`source` becomes `client`). The code must be unique in the business, ignoring letter case; a code another SKU holds is a 409. Changing only the letter case of the SKU's own code is allowed. Not billed.
+         */
+        put: operations["updateInventorySku"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the history of a business
+         * @description Lists the movements of every inventory of the business, newest first, including entries about deleted items, the business's own delete and restore entries, and the delete and restore entries of its deleted inventories and locations. Filters: `from` (inclusive) and `to` (exclusive), both ISO 8601 with an offset or Z; `type`, repeated for several; `actorReference`, an exact match; `itemId`, to see one item on either side. `createdAt` is returned to the millisecond while entries are stored with finer precision, so use `from` and `to` to filter by time, not as a paging cursor; page with `offset`. `before` and `after` hold the fields that changed; their keys depend on `type`. History cannot be changed through the API. Not billed.
+         */
+        get: operations["listBusinessMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sales of a business
+         * @description Lists the sales of every inventory of the business, including inventories that were deleted since. Newest sold date first. Filters: `from` and `to` are dates (YYYY-MM-DD) on the sold date and both are inclusive; `channel` is an exact match and not case sensitive; `includeReversed` (true or false, default true) says whether reversed sales are listed. A reversed sale stays in the list with `reversedAt` set. `soldPrice` is the total for the line, not a price per copy. `unitCostAtSale` is the cost of one copy, copied at the moment of the sale; editing the item later does not change it. `margin` is `soldPrice` minus that cost times `quantity`, and is null when the cost was unknown or the item currency differs from the sale currency. A sale cannot be edited, only reversed. Not billed.
+         */
+        get: operations["listBusinessSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/on-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the stock on hand of a business
+         * @description How many copies of each card the business holds, across all its inventories. Counts the copies of the items that are not deleted: one row per card and parallel (`groupBy=card`, the default), or one row per card, parallel, grade, qualifier, autograph grade, raw condition, condition wording and language (`groupBy=condition`); the grade, condition and language fields are null when grouped by card. `onHand` is the copies at the business, `outForGrading` the copies at a grader. `costValue` is the value at cost per currency of both; copies with no unit cost are left out of it and counted in `quantityWithoutCost`. Each row's `costValue` is rounded on its own, so the rows may differ from the value operation (GET .../value) by a fraction of a cent. `itemCount` is the number of items in the row that hold copies. A card with no copies left has no row. A deleted item or a deleted inventory never counts; an item in a deleted location does. Filters: `cardId`, `setId`, `releaseId`; an unknown id gives an empty page. Rows are ordered by card name, then parallel (the base card first). Grouped by condition, the rows of one card and parallel are ordered: raw-condition rows first, best condition first; then graded rows, highest grade first (grades compare as numbers, so 10 comes before 9); then rows with neither; within these, no autograph grade first, then the highest autograph grade. `totalCount` is the number of rows. Not billed.
+         */
+        get: operations["getBusinessOnHand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the value at cost of a business
+         * @description Across all the inventories of the business. The value at cost of the copies of the items that are not deleted, at the business and out for grading. Per currency, `costValue` is the sum of unit cost times copies, rounded once to 2 decimal places; the answer never adds currencies together and never converts them. Copies with no unit cost are not in `costValue`: they are counted in `quantityWithoutCost`, per currency and in all, so a value is never complete when that count is above 0. A currency whose copies all lack a cost still has an entry, with `costValue` "0.00". `byCurrency` is ordered by currency code and is empty when there is no stock. A deleted item or a deleted inventory never counts; an item in a deleted location does. Not billed.
+         */
+        get: operations["getBusinessValue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the items of a business
+         * @description Lists the items of every inventory of the business that is not deleted, with the same item shape, filters and order as the list of an inventory. `inventoryId` keeps the items of one inventory; `locationId` matches a location of any inventory of the business. Use `referenceCode` to find an item by your own reference code wherever it is in the business. Items with quantity 0 are left out unless `includeEmpty=true`. Filters: `cardId`, `parallelId`, `gradeId`, `autoGradeId`, `locationId`, `referenceCode`, `certNumber`, `status`, `sku`, `language`, `graded` (true: a card grade or an autograph grade; false: neither), `rawCondition` (the code), `conditionLabel` (not case sensitive), `submissionReference` (exact) and `customField`, such as `customField=Box:A12`: split at the first colon, the key is not case sensitive; the value must match exactly; repeat it (at most 10) and an item must match all of them. An unknown id in a filter gives an empty page. Sort with `sort` (`createdAt`, the default, `quantity`, `unitCost` or `askingPrice`) and `order` (`desc`, the default, or `asc`). Items with no cost or no asking price come last in both directions. Amounts are compared as numbers and currencies are not converted, so 5 euros sorts next to 5 dollars. Items that sort the same are ordered by item, so paging is stable. Not billed.
+         */
+        get: operations["listBusinessItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List businesses
+         * @description Lists your businesses, newest first. Not billed.
+         */
+        get: operations["listBusinesses"];
+        put?: never;
+        /**
+         * Create a business
+         * @description Creates a business. `externalReference` is your own reference and must be unique among your businesses. Not billed.
+         */
+        post: operations["createBusiness"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{businessId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a business
+         * @description Returns one of your businesses by its id. A business that is deleted, not found or not yours is 404. Not billed.
+         */
+        get: operations["getBusiness"];
+        /**
+         * Update a business
+         * @description Replaces the business's fields. `name` is required; an absent or null `externalReference` clears it. Not billed.
+         */
+        put: operations["updateBusiness"];
+        post?: never;
+        /**
+         * Delete a business
+         * @description Hides the business and everything in it (inventories, locations, items) and records one history entry; a second delete is a 404. Refused (409 `INVENTORY_HAS_LINKED_LISTINGS`) while a marketplace listing linked to one of its items is posted: end those listings first; find them per item with `GET /v1/listings?inventory_item_id={itemId}`. The images of its items are not deleted, and after the delete they can no longer be reached through the API: to remove the photos, delete each image first. Not billed.
+         */
+        delete: operations["deleteBusiness"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/raw-conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List raw card conditions
+         * @description Returns every condition an ungraded (raw) inventory item can carry, best first. Send `code` as an item's `rawCondition`; show `tcgLabel` for trading card games and `sportsLabel` for sports cards. Not billed.
+         */
+        get: operations["listRawConditions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the inventories of a business
+         * @description Lists the inventories of the business given by `businessId`, newest first. Not billed.
+         */
+        get: operations["listInventories"];
+        put?: never;
+        /**
+         * Create an inventory
+         * @description Creates an inventory in one of your businesses. `name` must be unique within the business. Not billed.
+         */
+        post: operations["createInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an inventory
+         * @description Returns one of your inventories by its id. An inventory that is deleted, not found or not yours (or whose business is deleted) is 404. Not billed.
+         */
+        get: operations["getInventory"];
+        /**
+         * Update an inventory
+         * @description Replaces the inventory's fields. `name` is required; an absent or null `label` or `description` clears it. The business cannot be changed. Not billed.
+         */
+        put: operations["updateInventory"];
+        post?: never;
+        /**
+         * Delete an inventory
+         * @description Hides the inventory with its locations and items and records one history entry; a second delete is a 404. Refused (409 `INVENTORY_HAS_LINKED_LISTINGS`) while a marketplace listing linked to one of its items is posted: end those listings first; find them per item with `GET /v1/listings?inventory_item_id={itemId}`. The images of its items are not deleted, and after the delete they can no longer be reached through the API: to remove the photos, delete each image first. Not billed.
+         */
+        delete: operations["deleteInventory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the locations of an inventory
+         * @description Lists the locations of the inventory, newest first. Not billed.
+         */
+        get: operations["listInventoryLocations"];
+        put?: never;
+        /**
+         * Create a location in an inventory
+         * @description Creates a location in the inventory. `name` must be unique within the inventory. Not billed.
+         */
+        post: operations["createInventoryLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/locations/{locationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a location
+         * @description Renames the location. `name` is required. The inventory cannot be changed. Not billed.
+         */
+        put: operations["updateInventoryLocation"];
+        post?: never;
+        /**
+         * Delete a location
+         * @description Hides the location and records one history entry. Items are not touched. Nothing is ever refused; a second delete is a 404. Not billed.
+         */
+        delete: operations["deleteInventoryLocation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the items of an inventory
+         * @description Lists the items of the inventory. Items with quantity 0 are left out unless `includeEmpty=true`. Filters: `cardId`, `parallelId`, `gradeId`, `autoGradeId`, `locationId`, `referenceCode`, `certNumber`, `status`, `sku`, `language`, `graded` (true: a card grade or an autograph grade; false: neither), `rawCondition` (the code), `conditionLabel` (not case sensitive), `submissionReference` (exact) and `customField`, such as `customField=Box:A12`: split at the first colon, the key is not case sensitive; the value must match exactly; repeat it (at most 10) and an item must match all of them. An unknown id in a filter gives an empty page. Sort with `sort` (`createdAt`, the default, `quantity`, `unitCost` or `askingPrice`) and `order` (`desc`, the default, or `asc`). Items with no cost or no asking price come last in both directions. Amounts are compared as numbers and currencies are not converted, so 5 euros sorts next to 5 dollars. Items that sort the same are ordered by item, so paging is stable. Not billed.
+         */
+        get: operations["listInventoryItems"];
+        put?: never;
+        /**
+         * Add stock to an inventory
+         * @description Adds copies of a card. When the inventory already holds an identical item (same card, parallel, grade, qualifier, autograph grade, raw condition, condition label, language, unit cost, currency, location, slot and custom fields; no cert number, serial number or reference code), the copies are added to it: 200 with `result: "merged"` and `mergedInto`. Otherwise a new item is created: 201 with `result: "created"`. Every item gets the SKU of its kind: the one the business already has, or a new one with `sku` or a generated code. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["receiveInventoryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add stock to an inventory, many rows at once
+         * @description Adds 1 to 500 rows of stock in one request. A row is what `receiveInventoryItem` takes (a card, a quantity and the optional fields), and may also carry `grading`, the grading object of an identify result copied as it is. Each row is saved or refused on its own, and the answer lists them in the order sent: `created`, `merged` (the copies were added to an identical item) or `error` with a code and a message. A malformed row is refused on its own, with a message naming the field, and the other rows go on. A malformed request is refused whole and nothing is saved: no rows, more than 500, or an unknown top-level field. The `Idempotency-Key` header is required. A retry with the same key and the same body gets the first answer, with `Idempotent-Replayed: true`. To fix refused rows, send the corrected rows on their own under a new key: sending the whole batch again under a new key would add the saved rows a second time. The request body is limited to 1 MB (413 `VALIDATION_ERROR` beyond that): split a larger batch into several requests, each with its own key. Not billed.
+         */
+        post: operations["bulkAddInventoryItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an item
+         * @description Returns one item of the inventory. Not billed.
+         */
+        get: operations["getInventoryItem"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an item
+         * @description Hides the item and records one history entry, also while the item is out for grading; its quantity and SKU are left as they are. A second delete is a 404. Refused (409 `INVENTORY_HAS_LINKED_LISTINGS`) while a marketplace listing linked to the item is posted: end those listings first; find them with `GET /v1/listings?inventory_item_id={itemId}`. The item's images are not deleted, and after the delete they can no longer be reached through the API: to remove the photos, delete each image first. Not billed.
+         */
+        delete: operations["deleteInventoryItem"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit an item
+         * @description Changes the given fields of an item. An absent field is unchanged; `null` clears a nullable field and is refused on `quantity` and `currency`; `customFields` replaces the whole object and `{}` clears it. `locationId` and/or `slot` alone are a move. A `rawCondition`, `conditionLabel` or `language` change moves the item to the SKU of its new kind. A `referenceCode` can be added once but never changed or cleared (409). `quantity` is the new total, so it must come with `expectedQuantity`, the quantity you last read (400 without it); the edit is refused (409) when the quantity has changed since. While the item is out for grading, `quantity`, `rawCondition`, `conditionLabel`, `conditionNote`, `certNumber`, `serialNumber` and `language` cannot be changed (409); sending their current value is not a change. The card, its grades, the SKU and the status cannot be edited. A body that changes nothing returns the item unchanged. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        patch: operations["updateInventoryItem"];
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write off stock
+         * @description Writes `quantity` copies off the item (lost, damaged or otherwise gone) and records one history entry. The item stays, at quantity 0 when all copies are written off. Refused (409) while the item is out for grading, and when `quantity` is more than the copies on hand. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["removeInventoryStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split copies off an item
+         * @description Takes `quantity` copies off the item and makes them a new item, for example to price, place or grade some copies apart from the rest. `quantity` must be at least 1 and less than the copies on hand (400). The new item is the same as the original, with the fields in `changes` applied: a field you leave out stays as on the original, and `null` clears it on the new item. A `rawCondition` or `conditionLabel` change gives the new item the SKU of its kind. On a graded item both are refused when they set a value (400); `null` is accepted. The new item is always a new item: it is never added to another item, even an identical one. The reference code stays on the original. An item with a cert number or serial number holds one copy, so it cannot be split. Refused (409) while the item is out for grading. Answers 201 with both items. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["splitInventoryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer stock to another inventory
+         * @description Moves copies of the item to another inventory of the same business; an inventory of another business is not found (404). To move an item within its own inventory, use PATCH (400). Without `quantity`, or with a `quantity` equal to the copies on hand, all copies go. The answer says what happened in `result`. `moved`: the item itself now belongs to the other inventory; `source` is null and `target` is the same item. `merged`: the other inventory already holds an identical item, so the copies are added to it. The item they came from stays in its inventory; when all its copies went it is left with quantity 0. The identical item keeps its own asking price, notes, acquired date and condition note. `created`: only some copies go and there is no identical item, so a new item is created with the same card, cost, custom fields, asking price, notes, acquired date and condition note. The arriving stock is in the location `locationId` names, or in no location without it, and has no slot. The reference code travels with a whole move and stays behind otherwise. An item with a cert number or serial number always moves whole and never merges. Refused with 409 when the item is out for grading, has no copies on hand, or `quantity` is more than the copies on hand. A 503 means another request changed the item twice during the transfer: retry. Answers 200. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["transferInventoryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the images of an item
+         * @description The current images of an item: front, back, corners, then other, each role in position order. Replaced and deleted images are not listed. Not billed.
+         */
+        get: operations["listInventoryItemImages"];
+        put?: never;
+        /**
+         * Add an image to an item
+         * @description Upload one image of an item, as multipart/form-data with the file, a `role` (front, back, corners or other) and an optional `source` (upload or cardmagic, default upload). An item holds at most 12 current images (409 INVENTORY_IMAGE_LIMIT beyond that). A new front or back replaces the current one and does not add to the count; corners and other images add up, each at the next position in its role. Maximum file size: 10MB (413 IMAGE_TOO_LARGE beyond that). Accepts JPEG, PNG, WebP and HEIC; the image is stored as a JPEG at most 1600px on its long edge, with a 250px thumbnail. Images are not part of the item: adding one changes nothing else and writes no movement. Answers 201. Not billed.
+         */
+        post: operations["addInventoryItemImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an item image
+         * @description The JPEG bytes of one current image of an item. Add `?size=thumb` for the thumbnail. Not billed.
+         */
+        get: operations["getInventoryItemImage"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an item image
+         * @description Deletes one current image of an item. Deleting the front (or back) leaves the item without one: an earlier, replaced front does not come back. Returns 204 No Content. Not billed.
+         */
+        delete: operations["deleteInventoryItemImage"];
+        options?: never;
+        head?: never;
+        /**
+         * Reorder an item image
+         * @description Sets the position of a corners or other image within its role. Images of a role are listed by position, then by upload order; other images keep their positions. Front and back images have no position (400). Not billed.
+         */
+        patch: operations["updateInventoryItemImage"];
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/grading/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send copies of an item for grading
+         * @description Marks copies of an item as out for grading at a grading company. Only raw items can be sent (409 for a graded item or one that is already out). Without `quantity`, or with a `quantity` equal to the copies on hand, the whole item goes: answers 200 with `remaining: null`. With fewer, the copies sent are split off into a new item that is out for grading and the rest stays on the original item: answers 201 with both in `item` and `remaining`. While copies are out for grading they cannot be sold, split, transferred or written off. `submissionReference` is your reference for the submission; `sentDate` defaults to today's date in UTC. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["sendInventoryItemForGrading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/grading/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the copies that came back from grading
+         * @description Records what came back for an item that is out for grading. `results` has one entry per copy that came back, at most 100, and may cover fewer copies than are out: the rest stay out for grading. A graded result becomes an item of quantity 1 with the grade and the cert number, at the item's cost plus `feePerCard`; graded results without a cert number that are alike share one item. A graded result needs `gradeId`, `autoGradeId` or `grading` (else 400). An ungraded result (`ungraded: true`) puts the copy back into stock and it may merge into an identical item. `feePerCard` is in the item's currency and is added to the cost of every copy in the call, ungraded ones included; to charge a different fee for some copies, return them in a separate call. The returned copies go to the location `locationId` names; without it, to the item's own location (with its slot), or to no location when that location was deleted. A cert number already in use in the business refuses the whole request (409) and nothing is recorded. The answer lists in `slabs` and `ungraded` the items that now hold the returned copies, which can be existing items the copies merged into, and `outItem` is the item still at the grader with the returned copies taken off. After the last copy is returned the item stays, at quantity 0 and still out for grading, as the record of the submission. A deleted item that is out for grading is still accepted: the copies are recorded on deleted items and are not shown, and the answer has `outItem: null`, `itemDeleted: true` and empty `slabs` and `ungraded` lists. Answers 200. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Without one, a repeated return is a second return. Not billed.
+         */
+        post: operations["returnInventoryItemFromGrading"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the history of an item
+         * @description Lists every movement of the item, whichever inventory it was recorded under, so an item that was transferred keeps its earlier history. Newest first. Filters: `from` (inclusive) and `to` (exclusive), both ISO 8601 with an offset or Z; `type`, repeated for several; `actorReference`, an exact match. `createdAt` is returned to the millisecond while entries are stored with finer precision, so use `from` and `to` to filter by time, not as a paging cursor; page with `offset`. `before` and `after` hold the fields that changed; their keys depend on `type`. History cannot be changed through the API. Not billed.
+         */
+        get: operations["listInventoryItemMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the history of an inventory
+         * @description Lists the movements recorded under the inventory, including entries about deleted items, the business's delete and restore entries, and an item that was transferred out of it whole. Filter by `itemId` to see one item on either side. Newest first. Filters: `from` (inclusive) and `to` (exclusive), both ISO 8601 with an offset or Z; `type`, repeated for several; `actorReference`, an exact match. `createdAt` is returned to the millisecond while entries are stored with finer precision, so use `from` and `to` to filter by time, not as a paging cursor; page with `offset`. `before` and `after` hold the fields that changed; their keys depend on `type`. History cannot be changed through the API. Not billed.
+         */
+        get: operations["listInventoryMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/items/{itemId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sales of an item
+         * @description Lists every sale of the item, whichever inventory it was sold from. Newest sold date first. Filters: `from` and `to` are dates (YYYY-MM-DD) on the sold date and both are inclusive; `channel` is an exact match and not case sensitive; `includeReversed` (true or false, default true) says whether reversed sales are listed. A reversed sale stays in the list with `reversedAt` set. `soldPrice` is the total for the line, not a price per copy. `unitCostAtSale` is the cost of one copy, copied at the moment of the sale; editing the item later does not change it. `margin` is `soldPrice` minus that cost times `quantity`, and is null when the cost was unknown or the item currency differs from the sale currency. A sale cannot be edited, only reversed. Not billed.
+         */
+        get: operations["listInventoryItemSales"];
+        put?: never;
+        /**
+         * Record a sale of an item
+         * @description Records the sale of `quantity` copies of the item and takes them off its stock. `soldPrice` is the total for the whole line, not a price per copy. The cost of the copies is copied onto the sale at the moment of the sale; editing the item later does not change it. `currency` defaults to the currency of the item. `channel` is kept in lower case. A sale cannot be edited, only reversed (see the reverse operation); a reversed sale stays in the lists with `reversedAt`. Answers 201 with the new sale and the item after the sale. When `channel`, `orderReference` and the item match a sale that was already recorded, nothing new is written and the answer is 200 with the first sale and `duplicate: true`, also when that sale has since been reversed. An item that is deleted can still have a sale recorded: the answer has `item: null` and `itemDeleted: true`. This also holds when the inventory of the item was deleted since: the path keeps that inventory's id. When the business was deleted the answer is 404 `INVENTORY_NOT_FOUND`. A retry with the same `Idempotency-Key` after the inventory was deleted gets the stored answer. Refused with 409 when more copies are sold than the item holds, or when the item is out for grading. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["recordInventorySale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the sales of an inventory
+         * @description Lists the sales recorded in the inventory, including sales of items that were deleted since: their `itemId` is still the id of the item, and a GET of that item answers 404. Newest sold date first. Filters: `from` and `to` are dates (YYYY-MM-DD) on the sold date and both are inclusive; `channel` is an exact match and not case sensitive; `includeReversed` (true or false, default true) says whether reversed sales are listed. A reversed sale stays in the list with `reversedAt` set. `soldPrice` is the total for the line, not a price per copy. `unitCostAtSale` is the cost of one copy, copied at the moment of the sale; editing the item later does not change it. `margin` is `soldPrice` minus that cost times `quantity`, and is null when the cost was unknown or the item currency differs from the sale currency. A sale cannot be edited, only reversed. Not billed.
+         */
+        get: operations["listInventorySales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/sales/{saleId}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a sale
+         * @description Reverses the sale: it is marked with `reversedAt` and the copies go back onto the item. The sale is not removed and stays in the lists. A sale can be reversed once (409 when it already was). When the item is deleted the copies go back to it and it stays deleted; when the deleted item is out for grading, the copies come back in a new deleted item instead (the `sale_reversed` movement's `itemId`; its `relatedItemId` is the original item). Either way the answer has `item: null` and `itemDeleted: true`. When the item is out for grading, the copies come back as available stock in a separate item (the answer's `item` is the item that received them) and the item at the grader is not changed. Refused with 409 `INVENTORY_UNIQUE_MARKER_REQUIRES_SINGLE` when the item has a cert number or serial number and taking the copies back would leave it with more than 1 copy. Recording the same order line again after a reversal does not make a new sale: it answers with the reversed sale and `duplicate: true`. With an `Idempotency-Key` header a retry is applied once: it gets the original status and body with `Idempotent-Replayed: true`. Not billed.
+         */
+        post: operations["reverseInventorySale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/on-hand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the stock on hand of an inventory
+         * @description How many copies of each card the inventory holds. Counts the copies of the items that are not deleted: one row per card and parallel (`groupBy=card`, the default), or one row per card, parallel, grade, qualifier, autograph grade, raw condition, condition wording and language (`groupBy=condition`); the grade, condition and language fields are null when grouped by card. `onHand` is the copies at the business, `outForGrading` the copies at a grader. `costValue` is the value at cost per currency of both; copies with no unit cost are left out of it and counted in `quantityWithoutCost`. Each row's `costValue` is rounded on its own, so the rows may differ from the value operation (GET .../value) by a fraction of a cent. `itemCount` is the number of items in the row that hold copies. A card with no copies left has no row. A deleted item or a deleted inventory never counts; an item in a deleted location does. Filters: `cardId`, `setId`, `releaseId`; an unknown id gives an empty page. Rows are ordered by card name, then parallel (the base card first). Grouped by condition, the rows of one card and parallel are ordered: raw-condition rows first, best condition first; then graded rows, highest grade first (grades compare as numbers, so 10 comes before 9); then rows with neither; within these, no autograph grade first, then the highest autograph grade. `totalCount` is the number of rows. Not billed.
+         */
+        get: operations["getInventoryOnHand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/{inventoryId}/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the value at cost of an inventory
+         * @description The value at cost of the copies of the items that are not deleted, at the business and out for grading. Per currency, `costValue` is the sum of unit cost times copies, rounded once to 2 decimal places; the answer never adds currencies together and never converts them. Copies with no unit cost are not in `costValue`: they are counted in `quantityWithoutCost`, per currency and in all, so a value is never complete when that count is above 0. A currency whose copies all lack a cost still has an entry, with `costValue` "0.00". `byCurrency` is ordered by currency code and is empty when there is no stock. A deleted item or a deleted inventory never counts; an item in a deleted location does. Not billed.
+         */
+        get: operations["getInventoryValue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2677,6 +3567,8 @@ export interface components {
              * @description UUID of the grade if card is graded
              */
             gradeId?: string;
+            /** @description Certification number printed on the grading slab (max 30 characters) */
+            certNumber?: string | null;
             /**
              * @description Quantity of this card to add
              * @default 1
@@ -2699,6 +3591,8 @@ export interface components {
             parallelId?: string | null;
             /** @description UUID of the grade (null to remove) */
             gradeId?: string | null;
+            /** @description Certification number printed on the grading slab, max 30 characters (null to remove) */
+            certNumber?: string | null;
             /** @description Updated quantity */
             quantity?: number;
             /** @description Purchase price (null to remove) */
@@ -2748,6 +3642,8 @@ export interface components {
              * @description UUID of the grade if card is graded
              */
             gradeId?: string;
+            /** @description Certification number printed on the grading slab */
+            certNumber?: string;
             /**
              * @description Quantity of this card in the collection
              * @default 1
@@ -2961,6 +3857,45 @@ export interface components {
             fullImageUrl: string;
             /** @description URL to retrieve the thumbnail image */
             thumbnailUrl: string;
+        };
+        /** @enum {string} */
+        ImageRoleInput: "front" | "back" | "corners" | "other";
+        /** @enum {string} */
+        ImageSourceInput: "upload" | "cardmagic";
+        CollectionCardImageInput: {
+            /**
+             * Format: uuid
+             * @description Unique identifier of the image
+             */
+            imageId: string;
+            role: components["schemas"]["ImageRoleInput"];
+            source: components["schemas"]["ImageSourceInput"];
+            /** @description Order within the role (corners and other); always 0 for front and back */
+            position: number;
+            /** @description API path of the full-size JPEG */
+            fullImageUrl: string;
+            /** @description API path of the thumbnail JPEG */
+            thumbnailUrl: string;
+            /** @description When the image was uploaded (ISO 8601) */
+            uploadedAt: string;
+        };
+        CollectionCardImagesResponseInput: {
+            /** @description Current images: front, back, corners, other, then by position. At most 12. */
+            images: components["schemas"]["CollectionCardImageInput"][];
+        };
+        AddCollectionCardImageInput: {
+            /**
+             * Format: binary
+             * @description The image file (JPEG, PNG, WebP or HEIC), at most 10MB
+             */
+            image: string;
+            role: components["schemas"]["ImageRoleInput"];
+            /** @description Where the image came from (default upload). Not verified. */
+            source?: components["schemas"]["ImageSourceInput"];
+        };
+        UpdateCollectionCardImageInput: {
+            /** @description New position within the role, 0 to 1000. Only corners and other images have a position. */
+            position: number;
         };
         CreateBinderInput: {
             /** @description Name of the binder */
@@ -4263,6 +5198,11 @@ export interface components {
             listing_type: "auction" | "fixed" | "both";
             /** @description Most-recent listings to return per card. Defaults to 25 (server-applied when omitted) — across a full 100-card request that is up to 2,500 datapoints. Maximum 50 (up to 5,000 datapoints per request); larger values (up to 100) are accepted but reduced to 50, with a warning in the response's messages. For a card's full history use GET /pricing/{card_id} with as_of_date. */
             limit?: number;
+            /**
+             * @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces.
+             * @enum {string}
+             */
+            source?: "ebay" | "fanatics";
         };
         PricingRecordInput: {
             /** @description Listing title from marketplace */
@@ -4355,6 +5295,8 @@ export interface components {
             listing_type?: string;
             /** @description Anchor date (US Eastern Time) the lookback window ends on — echoes the as_of_date input, or today when omitted. */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         SourceBreakdownItemInput: {
             /** @description Source name */
@@ -4591,6 +5533,8 @@ export interface components {
             limit?: number;
             /** @description Date the data was retrieved */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         MarketplaceSearchQueryEchoInput: {
             /** @description Search query applied */
@@ -4601,6 +5545,8 @@ export interface components {
             limit?: number;
             /** @description Date the data was retrieved */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         SearchMetaInput: {
             /** @description Breakdown by data source */
@@ -4663,6 +5609,8 @@ export interface components {
             parallel_id?: string | null;
             /** @description Grade UUID filter applied */
             grade_id?: string | null;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         RawTimeseriesSectionInput: {
             /** @description Chronological buckets computed from ungraded listings only, oldest first. A bucket with no listings in any requested type is omitted entirely; empty when the card has no ungraded listings in the window, or when the grade_id filter pins a specific grade (which excludes ungraded listings). */
@@ -4852,6 +5800,1717 @@ export interface components {
             /** @description One entry per grading company that has any population data for cards in this release */
             grading_companies: components["schemas"]["ReleaseGradingCompanyPopulationInput"][];
         };
+        ListingDestinationSettingFieldInput: {
+            /** @description Setting key, sent in destinations[].settings */
+            name: string;
+            /**
+             * @description Value type
+             * @enum {string}
+             */
+            type: "string" | "number" | "boolean";
+            /** @description Whether the setting must be sent to post to this destination */
+            required: boolean;
+            /** @description What the setting does */
+            description: string;
+        };
+        ListingDestinationLimitsInput: {
+            /** @description Maximum title length */
+            title_max_length: number;
+            /** @description Maximum images per listing */
+            max_images: number;
+            /** @description Listing currency */
+            currency: string;
+            /** @description Marketplace id, e.g. EBAY_US */
+            marketplace_id: string | null;
+            /**
+             * @description Listing format
+             * @constant
+             */
+            format: "FIXED_PRICE";
+            /** @description Upper bound for quantity on this destination; the card's own quantity caps it lower */
+            max_quantity: number;
+            /** @description Minimum price */
+            min_price: number;
+        };
+        ListingDestinationInput: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            id: "ebay";
+            /** @description Human-readable destination name */
+            display_name: string;
+            /**
+             * @description Whether listings can be created now. 'unavailable' is reserved; every destination listed today is available
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /**
+             * @description Token the client sends as destinations[].access_token: the seller's OAuth user access token
+             * @enum {string}
+             */
+            token_type: "oauth2_user_access_token" | "none";
+            /** @description Every OAuth scope the seller must consent to for posting */
+            scopes: string[];
+            /** @description Supported environments */
+            environments: ("sandbox" | "production")[];
+            /** @description Accepted per-destination settings */
+            settings: components["schemas"]["ListingDestinationSettingFieldInput"][];
+            limits: components["schemas"]["ListingDestinationLimitsInput"];
+        };
+        ListListingDestinationsResponseInput: {
+            /** @description Supported destinations */
+            destinations: components["schemas"]["ListingDestinationInput"][];
+        };
+        ListingDestinationRequestInput: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Client-generated key per destination; a retry with the same key never double-lists. Valid for 24 hours */
+            idempotency_key: string;
+            /** @description The seller's marketplace OAuth user access token. Required when the destination's token_type is oauth2_user_access_token (else 400). Used for this one request, never logged or stored */
+            access_token?: string;
+            /** @description Per-destination settings, as listed by GET /v1/listings/destinations (eBay: fulfillment_policy_id, payment_policy_id, return_policy_id, merchant_location_key, category_id, card_condition_id, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price). Each destination checks its own: a key it does not declare, or a value it does not accept, is a blocking issue on settings.<key> (create: status failed, DESTINATION_VALIDATION_FAILED, nothing sent; preview: ready false) */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        ListingPreviewDestinationRequestInput: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Per-destination settings, as listed by GET /v1/listings/destinations (eBay: fulfillment_policy_id, payment_policy_id, return_policy_id, merchant_location_key, category_id, card_condition_id, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price). Each destination checks its own: a key it does not declare, or a value it does not accept, is a blocking issue on settings.<key> (create: status failed, DESTINATION_VALIDATION_FAILED, nothing sent; preview: ready false) */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        CreateListingsInput: {
+            /** @description Collection card UUID owned by the caller. Exactly one of collection_card_id and card */
+            collection_card_id?: string;
+            card?: components["schemas"]["ListingCardInput"];
+            /** @description 1 to 12 image UUIDs of your collection cards or inventory items, in the order the marketplace shows them (the first is the main image). Each must be a current image of yours (else 404 LISTING_IMAGE_NOT_FOUND). Required with card; with collection_card_id they replace the card's current front */
+            image_ids?: string[];
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price: number;
+            /** @description Units to list (default 1). With collection_card_id it must not exceed the collection card's quantity; with card it is never checked against stock */
+            quantity?: number;
+            /** @description Title override (default: generated from the card). Required when optimize_title is false */
+            title?: string;
+            /** @description Free text appended to the generated description */
+            description?: string;
+            details?: components["schemas"]["ListingDetailsInput"];
+            /** @description Default true: the generated title (or title, when sent). false: title is required (else 400 LISTING_TITLE_REQUIRED) and used verbatim, never shortened */
+            optimize_title?: boolean;
+            /** @description Opt-in: one of your inventory items. Each destination that ends posted or already_listed is linked to it, and the item cannot be deleted while that listing is live: end the listing first. Nothing is read from the item and nothing on it changes. Not found or not yours (unknown or deleted): 404 LISTING_ITEM_NOT_FOUND, before anything is posted. A listing already linked to another item keeps that link (warning LISTING_LINKED_TO_OTHER_ITEM). Not accepted on preview */
+            link_inventory_item_id?: string;
+            /** @description Destinations to post to (1 to 5); each destination and environment at most once */
+            destinations: components["schemas"]["ListingDestinationRequestInput"][];
+        };
+        PreviewListingInput: {
+            /** @description Collection card UUID owned by the caller. Exactly one of collection_card_id and card */
+            collection_card_id?: string;
+            card?: components["schemas"]["ListingCardInput"];
+            /** @description 1 to 12 image UUIDs of your collection cards or inventory items, in the order the marketplace shows them (the first is the main image). Each must be a current image of yours (else 404 LISTING_IMAGE_NOT_FOUND). Required with card; with collection_card_id they replace the card's current front */
+            image_ids?: string[];
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price: number;
+            /** @description Units to list (default 1). With collection_card_id it must not exceed the collection card's quantity; with card it is never checked against stock */
+            quantity?: number;
+            /** @description Title override (default: generated from the card). Required when optimize_title is false */
+            title?: string;
+            /** @description Free text appended to the generated description */
+            description?: string;
+            details?: components["schemas"]["ListingDetailsInput"];
+            /** @description Default true: the generated title (or title, when sent). false: title is required (else 400 LISTING_TITLE_REQUIRED) and used verbatim, never shortened */
+            optimize_title?: boolean;
+            /** @description Default false. true: the response carries suggestions, a report of what is known, missing or unconfirmed and what the title dropped to fit */
+            suggest_details?: boolean;
+            /** @description Not accepted on preview (400): link_inventory_item_id is a create-only field */
+            link_inventory_item_id?: unknown;
+            /** @description Destinations to preview (1 to 5) */
+            destinations: components["schemas"]["ListingPreviewDestinationRequestInput"][];
+        };
+        ListingCardInput: {
+            /** @description Catalog card UUID. Unknown: 404 LISTING_CARD_NOT_FOUND */
+            card_id: string;
+            /** @description Catalog parallel UUID. Must exist for this card (the card's set; a partial parallel only for its linked cards), else 400 LISTING_DETAILS_INVALID */
+            parallel_id?: string;
+            /** @description Catalog grade UUID. Present means a graded card; unknown is 400 LISTING_DETAILS_INVALID */
+            grade_id?: string;
+            /** @description Slab certification number, at most 30 characters (eBay's limit). Only with grade_id */
+            cert_number?: string;
+            /**
+             * @description Raw condition code of an ungraded card: near_mint (Near Mint; sports Near Mint or Better), light_wear (Lightly Played; sports Excellent), moderate_wear (Moderately Played; sports Very Good), heavy_wear (Heavily Played; sports Poor) or damaged (Damaged). GET /v1/inventory/raw-conditions lists the same codes with their labels. Only without grade_id. Mapped to the marketplace's condition; settings.card_condition_id wins when sent. An ungraded card needs one of the two (else 422 LISTING_CONDITION_REQUIRED); eBay has no Damaged condition: damaged is sent as eBay's lowest condition (Poor, or Heavily Played for trading card games) with a CONDITION_ASSUMED warning, so describe the damage in description
+             * @enum {string}
+             */
+            raw_condition?: "near_mint" | "light_wear" | "moderate_wear" | "heavy_wear" | "damaged";
+            /** @description Your own code for what is listed (1 to 40 of A-Z, a-z, 0-9, '.', '_', '-'), sent to the marketplace as csk-{sku}. One live listing per sku per destination and environment: posting the same sku again answers already_listed. Use a code unique to what is listed. For an inventory item, its id always fits; its reference code or SKU code can be longer or hold other characters, and a SKU code is shared by every item of the same kind */
+            sku: string;
+        };
+        ListingDetailsInput: {
+            /** @description The card's own serial number as printed, n/N (e.g. 12/99; spaces around / are accepted). n alone is accepted when the print run is known. A string that is not a valid n/N for this card (malformed, n < 1, n > N, N < 1, no print run, or N other than the catalog's) is 400 LISTING_DETAILS_INVALID; over 20 characters is 400 VALIDATION_ERROR */
+            serial_number?: string;
+            /** @description The seller confirmed the parallel on the collection card is right. Only changes the suggestions report */
+            parallel_confirmed?: boolean;
+            /** @description Rookie card. true adds RC to the title and the Rookie feature; false removes them even when the catalog says rookie */
+            rookie?: boolean;
+            /** @description Autographed. true adds Auto to the title and Autographed: Yes; false overrides the catalog to No */
+            autograph?: boolean;
+            /** @description Relic, patch or jersey piece. true adds the Memorabilia feature; false overrides the catalog */
+            memorabilia?: boolean;
+            /** @description The team on the card (the catalog has none), e.g. New York Yankees. Trimmed; fills the eBay Team aspect where the category has one (sports) and a Team line in the description; not in the title. Empty after trimming, over 64 characters, or containing a line break or other control character is 400 VALIDATION_ERROR */
+            team?: string;
+        };
+        ListingSuggestionEntryInput: {
+            /**
+             * @description The listing field this entry is about
+             * @enum {string}
+             */
+            field: "year" | "release" | "set" | "card_name" | "card_number" | "team" | "parallel" | "serial_number" | "rookie" | "autograph" | "memorabilia" | "grade" | "cert_number";
+            /**
+             * @description known: CardSight has it. missing: it applies to this card and is not known. unconfirmed: CardSight has a guess or no answer the seller should check
+             * @enum {string}
+             */
+            status: "known" | "missing" | "unconfirmed";
+            /** @description What CardSight has, rendered as the title would show it; null when missing */
+            value: string | null;
+            /** @description One line to show the seller when missing or unconfirmed (English), else null */
+            prompt: string | null;
+            /**
+             * @description title: the field earns a title token. aspect: it only fills a marketplace aspect. description: it only appears in the description
+             * @enum {string}
+             */
+            affects: "title" | "aspect" | "description";
+            /** @description The details key that answers this entry on the next request; null for catalog-only fields */
+            details_key: ("serial_number" | "parallel_confirmed" | "rookie" | "autograph" | "memorabilia" | "team") | null;
+        };
+        ListingSuggestionsInput: {
+            /** @description The title and what it left out */
+            title: {
+                /** @description The listing title */
+                text: string;
+                /** @description Title length in characters */
+                length: number;
+                /** @description Title limit (eBay: 80) */
+                max: number;
+                /** @description false when the title is the caller title sent with optimize_title false */
+                optimized: boolean;
+                /** @description Tokens the title builder removed to fit, in removal order; "name shortened" when the card name was cut */
+                dropped: string[];
+                /** @description High-value search terms the title lacks: card terms not in it, or field names (year, release, card_number) the catalog lacks */
+                missing_terms: string[];
+            };
+            /** @description One entry per field that applies to this card */
+            details: components["schemas"]["ListingSuggestionEntryInput"][];
+        };
+        ListingIssueInput: {
+            /**
+             * @description Listing error code
+             * @enum {string}
+             */
+            code: "LISTING_CARD_NOT_FOUND" | "LISTING_IMAGE_REQUIRED" | "LISTING_DESTINATION_DUPLICATED" | "LISTING_QUANTITY_EXCEEDED" | "LISTING_NOT_FOUND" | "LISTING_ENDED" | "LISTING_MANAGE_UNSUPPORTED" | "LISTING_DETAILS_INVALID" | "LISTING_TITLE_REQUIRED" | "LISTING_IMAGE_NOT_FOUND" | "LISTING_CONDITION_REQUIRED" | "LISTING_ITEM_NOT_FOUND" | "DESTINATION_UNAVAILABLE" | "DESTINATION_VALIDATION_FAILED" | "DESTINATION_IDEMPOTENCY_CONFLICT" | "DESTINATION_IN_PROGRESS" | "DESTINATION_TOKEN_EXPIRED" | "DESTINATION_TOKEN_SCOPE" | "DESTINATION_POLICY_MISSING" | "DESTINATION_REJECTED" | "DESTINATION_RATE_LIMITED" | "DESTINATION_UPSTREAM_ERROR" | "DESTINATION_TIMEOUT" | "DESTINATION_LISTING_NOT_FOUND" | "DESTINATION_RECONCILED" | "CONDITION_ASSUMED" | "LISTING_LINKED_TO_OTHER_ITEM" | "LISTING_LINK_FAILED";
+            /** @description Human-readable issue */
+            message: string;
+            /** @description Dotted path to the offending field, e.g. settings.payment_policy_id or aspects.Grade */
+            field?: string;
+        };
+        ListingDestinationErrorInput: {
+            /**
+             * @description Listing error code
+             * @enum {string}
+             */
+            code: "LISTING_CARD_NOT_FOUND" | "LISTING_IMAGE_REQUIRED" | "LISTING_DESTINATION_DUPLICATED" | "LISTING_QUANTITY_EXCEEDED" | "LISTING_NOT_FOUND" | "LISTING_ENDED" | "LISTING_MANAGE_UNSUPPORTED" | "LISTING_DETAILS_INVALID" | "LISTING_TITLE_REQUIRED" | "LISTING_IMAGE_NOT_FOUND" | "LISTING_CONDITION_REQUIRED" | "LISTING_ITEM_NOT_FOUND" | "DESTINATION_UNAVAILABLE" | "DESTINATION_VALIDATION_FAILED" | "DESTINATION_IDEMPOTENCY_CONFLICT" | "DESTINATION_IN_PROGRESS" | "DESTINATION_TOKEN_EXPIRED" | "DESTINATION_TOKEN_SCOPE" | "DESTINATION_POLICY_MISSING" | "DESTINATION_REJECTED" | "DESTINATION_RATE_LIMITED" | "DESTINATION_UPSTREAM_ERROR" | "DESTINATION_TIMEOUT" | "DESTINATION_LISTING_NOT_FOUND" | "DESTINATION_RECONCILED" | "CONDITION_ASSUMED" | "LISTING_LINKED_TO_OTHER_ITEM" | "LISTING_LINK_FAILED";
+            /** @description Human-readable error */
+            message: string;
+            /** @description Safe to retry with the same idempotency_key */
+            retryable: boolean;
+            /**
+             * @description What the seller should do next
+             * @enum {string}
+             */
+            user_action: "none" | "retry_later" | "reconnect_account" | "fix_listing" | "setup_seller_account" | "check_marketplace" | "contact_support";
+            /** @description The marketplace's own error id, when there is one */
+            marketplace_code: string | null;
+            /** @description Dotted path to the offending field (validation failures) */
+            field?: string;
+        };
+        ListingDestinationResultInput: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Idempotency key from the request */
+            idempotency_key: string;
+            /**
+             * @description posted: listed by this call. failed: nothing was created; see error. duplicate: a retry of a finished key; see original_status. unknown: sent but no answer; check the marketplace before retrying. already_listed: this card was posted to this destination before; nothing was sent and reference/url point at that listing
+             * @enum {string}
+             */
+            status: "posted" | "failed" | "duplicate" | "unknown" | "already_listed";
+            /** @description Marketplace listing id (posted, already_listed, duplicate of posted) */
+            reference: string | null;
+            /** @description Marketplace listing URL */
+            url: string | null;
+            /** @description Attempt id for support */
+            attempt_id: string;
+            /** @description posted and already_listed: the CardSight listing id that addresses this listing on GET /v1/listings, POST /v1/listings/{id}/status, PATCH /v1/listings/{id} and POST /v1/listings/{id}/end */
+            listing_id?: string;
+            /** @description already_listed only: when the card was first posted to this destination (ISO 8601) */
+            listed_at?: string;
+            /** @description already_listed only: when CardSight last observed this listing as posted (ISO 8601). The last state CardSight observed, never live truth */
+            status_observed_at?: string;
+            /**
+             * @description duplicate only: status of the first attempt. A duplicate of unknown is still unknown
+             * @enum {string}
+             */
+            original_status?: "posted" | "unknown";
+            /** @description Only when the request sent link_inventory_item_id, on posted and already_listed: the inventory item this listing is linked to (the earlier one with LISTING_LINKED_TO_OTHER_ITEM), or null when the link could not be written (LISTING_LINK_FAILED) */
+            inventory_item_id?: string | null;
+            /** @description Issues that stopped this destination (status failed, DESTINATION_VALIDATION_FAILED) */
+            blocking: components["schemas"]["ListingIssueInput"][];
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssueInput"][];
+            /** @description Why the destination was not posted, or null */
+            error: components["schemas"]["ListingDestinationErrorInput"] | null;
+        };
+        ListingCardGradingInput: {
+            /** @description Grading company */
+            company: string;
+            /** @description Grade */
+            grade: string;
+        };
+        ListingCardSummaryInput: {
+            /** @description Collection card UUID; null for a listing made from card */
+            collection_card_id: string | null;
+            /** @description Catalog card UUID */
+            card_id: string;
+            /** @description Card name */
+            name: string;
+            /** @description Card number */
+            number: string | null;
+            /** @description Set name */
+            set_name: string;
+            /** @description Release name */
+            release_name: string;
+            /** @description Release year */
+            year: number | null;
+            /** @description Segment name */
+            segment: string;
+            /** @description Owned parallel name */
+            parallel: string | null;
+            /** @description Grading, when the card is graded */
+            grading: components["schemas"]["ListingCardGradingInput"] | null;
+        };
+        ListingsResponseInput: {
+            /** @description Request id */
+            request_id: string;
+            /**
+             * @description Roll-up: all_posted when every destination is posted, already_listed or a duplicate of posted; all_failed when none is; else partial. unknown counts as not posted
+             * @enum {string}
+             */
+            outcome: "all_posted" | "partial" | "all_failed";
+            card: components["schemas"]["ListingCardSummaryInput"];
+            /** @description Listing title */
+            title: string;
+            /** @description Price in USD, as sent */
+            price: number;
+            /** @description Units listed */
+            quantity: number;
+            /** @description One result per requested destination, in request order */
+            destinations: components["schemas"]["ListingDestinationResultInput"][];
+        };
+        ListingPreviewImageInput: {
+            /**
+             * @description Image role
+             * @enum {string}
+             */
+            role: "front" | "back" | "corners" | "other";
+            /** @description Short-lived URL the marketplace would fetch */
+            url: string;
+        };
+        ListingPreviewDestinationInput: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Would this destination be attempted on create (available, no blocking issues) */
+            ready: boolean;
+            /** @description Issues that stop this destination from posting */
+            blocking: components["schemas"]["ListingIssueInput"][];
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssueInput"][];
+            /** @description The marketplace payload that would post (eBay: sku, inventoryItem, offer). Never contains a token */
+            payload: unknown;
+        };
+        ListingPreviewInput: {
+            /** @description Request id */
+            request_id: string;
+            card: components["schemas"]["ListingCardSummaryInput"];
+            /** @description Listing title */
+            title: string;
+            /** @description Price in USD, as sent */
+            price: number;
+            /** @description Units to list */
+            quantity: number;
+            /** @description Listing images in marketplace order: image_ids as sent, else the collection card's current front */
+            images: components["schemas"]["ListingPreviewImageInput"][];
+            /** @description One preview per requested destination, in request order */
+            destinations: components["schemas"]["ListingPreviewDestinationInput"][];
+            suggestions?: components["schemas"]["ListingSuggestionsInput"];
+        };
+        ListingTokenRequestInput: {
+            /** @description The seller's marketplace OAuth user access token. Used for this one request, never logged or stored */
+            access_token: string;
+        };
+        UpdateListingInput: {
+            /** @description The seller's marketplace OAuth user access token. Used for this one request, never logged or stored */
+            access_token: string;
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price?: number;
+            /** @description New units available. For a collection card listing it must not exceed the collection card's quantity */
+            quantity?: number;
+            /** @description New title; the listing title is replaced with it */
+            title?: string;
+            /** @description Free text appended to the generated description, as on create. Not accepted for a listing made from card (422 LISTING_DETAILS_INVALID): end it and create it again */
+            description?: string;
+            details?: components["schemas"]["ListingDetailsInput"];
+            /** @description Settings to change (eBay: policy ids, merchant_location_key, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price; an auto price of 0 removes it, one not sent stays). category_id and card_condition_id are accepted but not applied: a live listing keeps its category and condition. A key the destination does not declare is status failed, DESTINATION_VALIDATION_FAILED on settings.<key>, before any marketplace call */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        ListingRecordInput: {
+            /** @description CardSight listing id */
+            id: string;
+            /** @description Collection card UUID; null for a listing made from card */
+            collection_card_id: string | null;
+            /** @description Catalog card UUID, for both kinds of listing */
+            card_id: string;
+            /** @description The sku of a listing made from card (the marketplace SKU is csk-{sku}); null for a collection card listing */
+            sku: string | null;
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Marketplace listing id (eBay listingId) */
+            reference: string;
+            /** @description Marketplace listing URL */
+            url: string | null;
+            /**
+             * @description Last status CardSight observed: posted or ended
+             * @enum {string}
+             */
+            status: "posted" | "ended";
+            /** @description When CardSight posted the listing (ISO 8601) */
+            listed_at: string;
+            /** @description When CardSight last observed status (ISO 8601). Never live truth: POST /v1/listings/{id}/status refreshes it */
+            status_observed_at: string;
+            /** @description When CardSight first observed the listing ended (ISO 8601), or null */
+            ended_at: string | null;
+            /** @description The inventory item this listing is linked to (link_inventory_item_id on create), or null */
+            inventory_item_id: string | null;
+        };
+        ListListingsResponseInput: {
+            /** @description Request id */
+            request_id: string;
+            /** @description The caller's listings, newest first */
+            listings: components["schemas"]["ListingRecordInput"][];
+            /** @description Listings matching the filters */
+            total_count: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Rows skipped */
+            offset: number;
+        };
+        MarketplaceListingStateInput: {
+            /**
+             * @description What the marketplace says now. not_found: no live offer matches this listing
+             * @enum {string}
+             */
+            live_status: "active" | "ended" | "not_found";
+            /** @description Marketplace's own offer status (eBay PUBLISHED or UNPUBLISHED) */
+            offer_status: string | null;
+            /** @description Marketplace's own listing status (eBay ACTIVE, OUT_OF_STOCK, ENDED, ...) */
+            listing_status: string | null;
+            /** @description Units sold, when the marketplace reports it */
+            sold_quantity: number | null;
+        };
+        ManageListingResponseInput: {
+            /** @description Request id */
+            request_id: string;
+            /**
+             * @description The operation performed
+             * @enum {string}
+             */
+            action: "status" | "update" | "end";
+            /**
+             * @description ok: the marketplace answered. failed: nothing changed; see error. unknown: a change was sent without an answer; check the marketplace before retrying
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "unknown";
+            listing: components["schemas"]["ListingRecordInput"];
+            /** @description What the marketplace reported (status ok), or null */
+            marketplace: components["schemas"]["MarketplaceListingStateInput"] | null;
+            /** @description Attempt id for support */
+            attempt_id: string;
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssueInput"][];
+            /** @description Why the operation failed, or null */
+            error: components["schemas"]["ListingDestinationErrorInput"] | null;
+        };
+        RawConditionInput: {
+            /** @description Stable condition code, sent as `rawCondition` on inventory items (e.g. `near_mint`) */
+            code: string;
+            /** @description Display order, best condition first */
+            sortOrder: number;
+            /** @description Label used for trading card games (e.g. "Near Mint (NM)") */
+            tcgLabel: string;
+            /** @description Label used for sports cards (e.g. "Near Mint or Better") */
+            sportsLabel: string;
+            /** @description What the condition allows, when documented */
+            description: string | null;
+        };
+        RawConditionListInput: {
+            /** @description Every raw condition, ordered by sortOrder */
+            conditions: components["schemas"]["RawConditionInput"][];
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateBusinessInput: {
+            /** @description Business name */
+            name: string & (unknown & unknown);
+            /** @description Your own reference for this business, unique among your businesses. Absent or null stores no reference. */
+            externalReference?: (string & (unknown & unknown)) | null;
+        };
+        UpdateBusinessInput: {
+            /** @description Business name */
+            name: string & (unknown & unknown);
+            /** @description Your own reference for this business, unique among your businesses. Absent or null stores no reference. */
+            externalReference?: (string & (unknown & unknown)) | null;
+        };
+        BusinessInput: {
+            /**
+             * Format: uuid
+             * @description Business id
+             */
+            id: string;
+            /** @description Business name */
+            name: string;
+            /** @description Your own reference for this business, or null */
+            externalReference: string | null;
+            /**
+             * Format: date-time
+             * @description When the business was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the business was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedBusinessesResponseInput: {
+            /** @description The businesses on this page, newest first */
+            businesses: components["schemas"]["BusinessInput"][];
+            /** @description Number of businesses matching the query */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of businesses skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventoryInput: {
+            /**
+             * Format: uuid
+             * @description Id of the business this inventory belongs to
+             */
+            businessId: string;
+            /** @description Inventory name, unique among the business's inventories */
+            name: string & (unknown & unknown);
+            /** @description Short label for this inventory. Absent or null stores no label. */
+            label?: (string & (unknown & unknown)) | null;
+            /** @description Free-text description; line breaks are allowed between lines. Absent or null stores none. */
+            description?: (string & (unknown & unknown)) | null;
+        };
+        UpdateInventoryInput: {
+            /** @description Inventory name, unique among the business's inventories */
+            name: string & (unknown & unknown);
+            /** @description Short label for this inventory. Absent or null stores no label. */
+            label?: (string & (unknown & unknown)) | null;
+            /** @description Free-text description; line breaks are allowed between lines. Absent or null stores none. */
+            description?: (string & (unknown & unknown)) | null;
+        };
+        InventoryInput: {
+            /**
+             * Format: uuid
+             * @description Inventory id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business this inventory belongs to
+             */
+            businessId: string;
+            /** @description Inventory name */
+            name: string;
+            /** @description Short label, or null */
+            label: string | null;
+            /** @description Description, or null */
+            description: string | null;
+            /**
+             * Format: date-time
+             * @description When the inventory was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the inventory was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventoriesResponseInput: {
+            /** @description The inventories on this page, newest first */
+            inventories: components["schemas"]["InventoryInput"][];
+            /** @description Number of inventories in the business */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of inventories skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventoryLocationInput: {
+            /** @description Location name, unique among the inventory's locations */
+            name: string & (unknown & unknown);
+        };
+        UpdateInventoryLocationInput: {
+            /** @description Location name, unique among the inventory's locations */
+            name: string & (unknown & unknown);
+        };
+        InventoryLocationInput: {
+            /**
+             * Format: uuid
+             * @description Location id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory this location belongs to
+             */
+            inventoryId: string;
+            /** @description Location name */
+            name: string;
+            /**
+             * Format: date-time
+             * @description When the location was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the location was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventoryLocationsResponseInput: {
+            /** @description The locations on this page, newest first */
+            locations: components["schemas"]["InventoryLocationInput"][];
+            /** @description Number of locations in the inventory */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of locations skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventoryItemInput: {
+            /**
+             * Format: uuid
+             * @description Catalog card id
+             */
+            cardId: string;
+            /**
+             * Format: uuid
+             * @description Catalog parallel id; must exist for the card
+             */
+            parallelId?: string;
+            /**
+             * Format: uuid
+             * @description Catalog grade id (the card grade)
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+            /** @description Language code such as ja or pt-br; stored only when it differs from the card's own language */
+            language?: string;
+            /** @description Your SKU code for this kind of item; without it the SKU of the kind is found or created with a generated code */
+            sku?: string & (unknown & unknown);
+            /** @description Copies added; must be 1 with a cert number or serial number */
+            quantity: number;
+            /** @description Cost of one copy: a decimal with at most 4 places, as a string or a number */
+            unitCost?: string | number;
+            /** @description ISO 4217 code of unitCost and askingPrice. Default USD */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places, as a string or a number */
+            askingPrice?: string | number;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory
+             */
+            locationId?: string;
+            /** @description Where in the location, such as a box or a row */
+            slot?: string & (unknown & unknown);
+            /** @description Grading certification number; unique in the business */
+            certNumber?: string & (unknown & unknown);
+            /** @description Serial number printed on the card, such as 12/99 */
+            serialNumber?: string & (unknown & unknown);
+            /** @description Your own code for this item; unique in the business */
+            referenceCode?: string & (unknown & unknown);
+            /** @description Up to 10 text values under keys of A-Z, 0-9 and underscore; keys are upper-cased */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD), not later than tomorrow */
+            acquiredDate?: string;
+            /** @description Free-text notes */
+            notes?: string & (unknown & unknown);
+            /** @description Why the stock is added; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what added it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        UpdateInventoryItemInput: {
+            /** @description Copies on hand (absolute); at most 1 with a cert number or serial number; cannot be cleared. Needs expectedQuantity */
+            quantity?: number;
+            /** @description The quantity you last saw; required with quantity. When it differs from the current one the edit is refused with 409 */
+            expectedQuantity?: number;
+            /** @description Cost of one copy: a decimal with at most 4 places; null clears it */
+            unitCost?: string | number | null;
+            /** @description ISO 4217 code of unitCost and askingPrice; cannot be cleared */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places; null clears it */
+            askingPrice?: string | number | null;
+            locationId?: string | null;
+            /** @description Where in the location; null clears it */
+            slot?: (string & (unknown & unknown)) | null;
+            /** @description Free-text notes; null clears them */
+            notes?: (string & (unknown & unknown)) | null;
+            /** @description Your own code for this item; can be added once, never changed or cleared (409) */
+            referenceCode?: (string & (unknown & unknown)) | null;
+            /** @description Grading certification number; null clears it */
+            certNumber?: (string & (unknown & unknown)) | null;
+            /** @description Serial number printed on the card; null clears it */
+            serialNumber?: (string & (unknown & unknown)) | null;
+            /** @description Raw condition code; refused on a graded item; a change moves the item to the SKU of its new kind */
+            rawCondition?: string | null;
+            /** @description Your own condition wording; refused on a graded item; a change moves the item to the SKU of its new kind */
+            conditionLabel?: (string & (unknown & unknown)) | null;
+            /** @description Note on this copy's condition; null clears it */
+            conditionNote?: (string & (unknown & unknown)) | null;
+            /** @description Language code such as ja; null or the card's own language means the card's own language. A change moves the item to the SKU of its new kind */
+            language?: string | null;
+            /** @description Replaces all custom fields; {} clears them */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD); null clears it */
+            acquiredDate?: string | null;
+            /** @description Why the item is edited; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what edited it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        RemoveInventoryStockInput: {
+            /** @description Copies written off; at most the quantity on hand */
+            quantity: number;
+            /** @description Why the stock is written off; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what wrote it off; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        InventoryCardSummaryInput: {
+            /**
+             * Format: uuid
+             * @description Card id
+             */
+            id: string;
+            /** @description Card name */
+            name: string;
+            /** @description Card number, or null */
+            number: string | null;
+            /**
+             * Format: uuid
+             * @description Set id
+             */
+            setId: string;
+            /** @description Set name */
+            setName: string;
+            /**
+             * Format: uuid
+             * @description Release id
+             */
+            releaseId: string;
+            /** @description Release name */
+            releaseName: string;
+            /** @description Segment name, such as Baseball or Pokemon */
+            segment: string;
+        };
+        InventoryItemInput: {
+            /**
+             * Format: uuid
+             * @description Item id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business
+             */
+            businessId: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory
+             */
+            inventoryId: string;
+            /**
+             * @description Always card
+             * @constant
+             */
+            itemType: "card";
+            card: components["schemas"]["InventoryCardSummaryInput"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade, or null */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier, or null */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade, or null */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition, or null */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, or null */
+            conditionLabel: string | null;
+            /** @description Note on the condition, or null */
+            conditionNote: string | null;
+            /** @description Copies on hand, including copies listed elsewhere */
+            quantity: number;
+            /** @description Cost of one copy, 4 decimal places; null when unknown */
+            unitCost: string | null;
+            /** @description ISO 4217 code of unitCost and askingPrice */
+            currency: string;
+            /** @description Asking price of one copy, 2 decimal places, or null */
+            askingPrice: string | null;
+            /** @description The location, or null */
+            location: {
+                /**
+                 * Format: uuid
+                 * @description Location id
+                 */
+                id: string;
+                /** @description Location name */
+                name: string;
+                /** @description True when the location has been deleted */
+                deleted: boolean;
+            } | null;
+            /** @description Where in the location, or null */
+            slot: string | null;
+            /** @description Grading certification number, or null */
+            certNumber: string | null;
+            /** @description Serial number, or null */
+            serialNumber: string | null;
+            /** @description Your own code for this item, or null */
+            referenceCode: string | null;
+            /** @description Your own text values; {} when none */
+            customFields: {
+                [key: string]: string;
+            };
+            /** @description Language code; null means the card's own language */
+            language: string | null;
+            /** @description The SKU of this kind of item */
+            sku: {
+                /**
+                 * Format: uuid
+                 * @description SKU id
+                 */
+                id: string;
+                /** @description SKU code */
+                code: string;
+            };
+            /**
+             * @description available, or out_for_grading while sent to a grader
+             * @enum {string}
+             */
+            status: "available" | "out_for_grading";
+            /** @description The grading submission while out for grading, else null */
+            grading: {
+                /**
+                 * Format: uuid
+                 * @description Grading company id
+                 */
+                companyId: string;
+                /** @description Grading company name */
+                companyName: string;
+                /** @description Your submission reference, or null */
+                submissionReference: string | null;
+                /** @description Date sent, or null */
+                sentDate: string | null;
+            } | null;
+            splitFromItemId: string | null;
+            /** @description Date the stock was acquired, or null */
+            acquiredDate: string | null;
+            /** @description Free-text notes, or null */
+            notes: string | null;
+            /** @description Number of current images of the item (at most 12) */
+            imageCount: number;
+            /** @description The current front image, or null when the item has none */
+            primaryImage: components["schemas"]["InventoryItemImageInput"] | null;
+            /**
+             * Format: date-time
+             * @description When the item was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the item was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        InventoryItemReceiveResultInput: {
+            /**
+             * @description created: a new item; merged: the copies were added to an identical item
+             * @enum {string}
+             */
+            result: "created" | "merged";
+            item: components["schemas"]["InventoryItemInput"];
+            /**
+             * Format: uuid
+             * @description Id of the item the copies were added to; only when merged
+             */
+            mergedInto?: string;
+        };
+        PaginatedInventoryItemsResponseInput: {
+            /** @description The items on this page, in the order of `sort` and `order` */
+            items: components["schemas"]["InventoryItemInput"][];
+            /** @description Number of items that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of items skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        InventoryMovementInput: {
+            /**
+             * Format: uuid
+             * @description Movement id
+             */
+            id: string;
+            /**
+             * @description What happened
+             * @enum {string}
+             */
+            type: "received" | "edited" | "moved" | "transferred" | "split" | "sold" | "sale_reversed" | "sent_for_grading" | "graded" | "returned_ungraded" | "removed" | "deleted" | "restored" | "location_deleted" | "location_restored" | "inventory_deleted" | "inventory_restored" | "business_deleted" | "business_restored";
+            itemId: string | null;
+            relatedItemId: string | null;
+            inventoryId: string | null;
+            locationId: string | null;
+            /** @description Change in the number of copies; negative when copies left, 0 when none changed */
+            quantityDelta: number;
+            /** @description The state before the change, or null. Its keys depend on `type`; it is returned exactly as recorded */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The state after the change, or null. Its keys depend on `type`; it is returned exactly as recorded */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Why it happened, as given with the change; null when none was given */
+            reason: string | null;
+            /** @description Your own reference for who or what made the change; null when none was given */
+            actorReference: string | null;
+            saleId: string | null;
+            /** @description Id of the request that made the change; null when not known */
+            requestId: string | null;
+            /** @description When it happened (ISO 8601) */
+            createdAt: string;
+            /** @description The card of the item; null for entries about a business, an inventory or a location */
+            card: components["schemas"]["InventoryCardSummaryInput"] | null;
+        };
+        PaginatedInventoryMovementsResponseInput: {
+            /** @description The movements on this page, newest first */
+            movements: components["schemas"]["InventoryMovementInput"][];
+            /** @description Movements matching the filters, on all pages */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Movements skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        UpdateInventorySkuInput: {
+            /** @description The new SKU code, unique in the business (compared ignoring letter case) */
+            code: string & (unknown & unknown);
+        };
+        InventorySkuInput: {
+            /**
+             * Format: uuid
+             * @description SKU id
+             */
+            id: string;
+            /** @description SKU code */
+            code: string;
+            /**
+             * @description client: a code you chose; generated: a code CardSight made
+             * @enum {string}
+             */
+            source: "client" | "generated";
+            /**
+             * @description Always card
+             * @constant
+             */
+            itemType: "card";
+            card: components["schemas"]["InventoryCardSummaryInput"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade, or null */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier, or null */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade, or null */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition, or null */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, or null */
+            conditionLabel: string | null;
+            /** @description Language code; null means the card's own language */
+            language: string | null;
+            /** @description Copies on hand across the business's inventories: available items only; 0 when none */
+            quantity: number;
+            /**
+             * Format: date-time
+             * @description When the SKU was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the SKU was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventorySkusResponseInput: {
+            /** @description The SKUs on this page, newest first */
+            skus: components["schemas"]["InventorySkuInput"][];
+            /** @description Number of SKUs that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of SKUs skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        BulkInventoryItemRowInput: {
+            /**
+             * Format: uuid
+             * @description Catalog card id
+             */
+            cardId: string;
+            /**
+             * Format: uuid
+             * @description Catalog parallel id; must exist for the card
+             */
+            parallelId?: string;
+            /**
+             * Format: uuid
+             * @description Catalog grade id (the card grade)
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+            /** @description Language code such as ja or pt-br; stored only when it differs from the card's own language */
+            language?: string;
+            /** @description Your SKU code for this kind of item; without it the SKU of the kind is found or created with a generated code */
+            sku?: string & (unknown & unknown);
+            /** @description Copies added; must be 1 with a cert number or serial number */
+            quantity: number;
+            /** @description Cost of one copy: a decimal with at most 4 places, as a string or a number */
+            unitCost?: string | number;
+            /** @description ISO 4217 code of unitCost and askingPrice. Default USD */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places, as a string or a number */
+            askingPrice?: string | number;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory
+             */
+            locationId?: string;
+            /** @description Where in the location, such as a box or a row */
+            slot?: string & (unknown & unknown);
+            /** @description Grading certification number; unique in the business */
+            certNumber?: string & (unknown & unknown);
+            /** @description Serial number printed on the card, such as 12/99 */
+            serialNumber?: string & (unknown & unknown);
+            /** @description Your own code for this item; unique in the business */
+            referenceCode?: string & (unknown & unknown);
+            /** @description Up to 10 text values under keys of A-Z, 0-9 and underscore; keys are upper-cased */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD), not later than tomorrow */
+            acquiredDate?: string;
+            /** @description Free-text notes */
+            notes?: string & (unknown & unknown);
+            /** @description Why the stock is added; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what added it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+            /** @description The grading object of an identify result (detection.grading), copied as it is. Explicit gradeId, qualifierId, autoGradeId and certNumber win over it. */
+            grading?: components["schemas"]["SlabGradingDetailInput"];
+        };
+        BulkAddInventoryItemsInput: {
+            /** @description The rows to add, 1 to 500. Each row is checked on its own: a refused row is reported in the results and the others go on */
+            items: components["schemas"]["BulkInventoryItemRowInput"][];
+            /** @description Your own reference for who or what added the items; kept in the history of every row that does not give its own */
+            actorReference?: string & (unknown & unknown);
+        };
+        BulkAddInventoryItemsResultInput: {
+            /** @description One entry per row, in the order of `items` */
+            results: {
+                /** @description Position of the row in `items`, counting from 0 */
+                index: number;
+                /**
+                 * @description created: a new item; merged: the copies were added to an identical item; error: the row was refused and nothing of it was saved
+                 * @enum {string}
+                 */
+                status: "created" | "merged" | "error";
+                /**
+                 * Format: uuid
+                 * @description Id of the item that was created or that received the copies; absent when the row is an error
+                 */
+                itemId?: string;
+                /** @description Why the row was refused; present only when the status is error */
+                error?: {
+                    /** @description Error code, such as VALIDATION_ERROR */
+                    code: string;
+                    /** @description What is wrong with the row */
+                    message: string;
+                };
+            }[];
+            /** @description How many rows ended in each status */
+            summary: {
+                /** @description Rows that created a new item */
+                created: number;
+                /** @description Rows that added copies to an identical item */
+                merged: number;
+                /** @description Rows that were refused */
+                error: number;
+            };
+        };
+        SplitInventoryItemInput: {
+            /** @description Copies that go to the new item; less than the quantity on hand */
+            quantity: number;
+            /** @description What differs on the new item. A field you leave out stays as on the original; null clears it on the new item */
+            changes?: {
+                /** @description Asking price of one copy: a decimal with at most 2 places; null clears it on the new item */
+                askingPrice?: string | number | null;
+                locationId?: string | null;
+                /** @description Where in the location; null clears it on the new item */
+                slot?: (string & (unknown & unknown)) | null;
+                /** @description Free-text notes; null clears them on the new item */
+                notes?: (string & (unknown & unknown)) | null;
+                /** @description Raw condition code (see GET /v1/inventory/raw-conditions); null clears it; refused on a graded item */
+                rawCondition?: string | null;
+                /** @description Your own condition wording; null clears it; refused on a graded item */
+                conditionLabel?: (string & (unknown & unknown)) | null;
+                /** @description Free-text note on the condition of the new item; null clears it */
+                conditionNote?: (string & (unknown & unknown)) | null;
+            };
+            /** @description Why the item is split; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what split it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        SplitInventoryItemResultInput: {
+            /** @description The item that was split, with the copies taken off */
+            original: components["schemas"]["InventoryItemInput"];
+            /** @description The new item that holds the split-off copies */
+            created: components["schemas"]["InventoryItemInput"];
+        };
+        TransferInventoryItemInput: {
+            /**
+             * Format: uuid
+             * @description Id of the inventory the stock goes to; another inventory of the same business
+             */
+            toInventoryId: string;
+            /** @description Copies to move; all the copies on hand when left out */
+            quantity?: number;
+            /**
+             * Format: uuid
+             * @description Id of a location of the receiving inventory; the stock arrives in no location when left out
+             */
+            locationId?: string;
+            /** @description Why the stock is moved; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what moved it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        TransferInventoryItemResultInput: {
+            /** @description The item in the sending inventory after the transfer; null when the item itself moved */
+            source: components["schemas"]["InventoryItemInput"] | null;
+            /** @description The item in the receiving inventory */
+            target: components["schemas"]["InventoryItemInput"];
+            /**
+             * @description moved: the item itself now belongs to the other inventory; created: a new item was created there; merged: the copies were added to an identical item there
+             * @enum {string}
+             */
+            result: "moved" | "created" | "merged";
+        };
+        CreateInventorySaleInput: {
+            /**
+             * @description Number of copies sold
+             * @default 1
+             */
+            quantity: number;
+            /** @description The LINE total for all the copies sold, not a price per copy: a non-negative decimal, as a string or a number */
+            soldPrice: string | number;
+            /** @description Date of the sale (YYYY-MM-DD); not later than tomorrow (UTC) */
+            soldDate: string;
+            /** @description Currency of the sale; defaults to the currency of the item */
+            currency?: string;
+            /** @description Where it was sold, such as a marketplace or a show; stored lower case */
+            channel?: string & (unknown & unknown);
+            /** @description Your own order reference for this sale */
+            orderReference?: string & (unknown & unknown);
+            /** @description Your own notes about the sale */
+            notes?: string & (unknown & unknown);
+            /** @description Your own reference for who or what made the change */
+            actorReference?: string & (unknown & unknown);
+        };
+        ReverseInventorySaleInput: {
+            /** @description Why the sale is reversed */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what made the change */
+            actorReference?: string & (unknown & unknown);
+        };
+        InventorySaleInput: {
+            /**
+             * Format: uuid
+             * @description Sale id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business the sale belongs to
+             */
+            businessId: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory the sale was recorded in
+             */
+            inventoryId: string;
+            itemId: string | null;
+            /**
+             * @description How the sale came in. Always manual today: CardSight does not record marketplace sales itself; listing is reserved
+             * @enum {string}
+             */
+            source: "manual" | "listing";
+            /** @description The listing the sale came from; null for a manual sale, so always null today */
+            listing: {
+                /** @description The marketplace the listing was on */
+                destination: string;
+                /**
+                 * @description The marketplace environment
+                 * @enum {string}
+                 */
+                environment: "sandbox" | "production";
+                /** @description The listing reference at the marketplace */
+                reference: string;
+            } | null;
+            /** @description Number of copies sold */
+            quantity: number;
+            /** @description The line total for all the copies */
+            soldPrice: string;
+            /** @description Cost of one copy when it was sold; null when the cost was unknown */
+            unitCostAtSale: string | null;
+            /** @description Currency of the sale */
+            currency: string;
+            /** @description Date of the sale (YYYY-MM-DD) */
+            soldDate: string;
+            /** @description Where it was sold; null when not given */
+            channel: string | null;
+            /** @description Your own order reference; null when not given */
+            orderReference: string | null;
+            /** @description Your own notes about the sale; null when none were given */
+            notes: string | null;
+            /** @description The card of the item as it was when sold; null when it is not known */
+            card: components["schemas"]["InventoryCardSummaryInput"] | null;
+            /** @description The item as it was when sold, returned exactly as recorded */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** @description Sold price minus the cost of the copies, rounded to 2 places with a half rounding away from zero; may be negative; null when the cost is unknown or the currency of the item differs from the currency of the sale */
+            margin: string | null;
+            /** @description When the sale was reversed (ISO 8601); null when it stands */
+            reversedAt: string | null;
+            /** @description When the sale was recorded (ISO 8601) */
+            createdAt: string;
+        };
+        InventorySaleResultInput: {
+            sale: components["schemas"]["InventorySaleInput"];
+            /** @description The item after the sale; null when it is deleted */
+            item: components["schemas"]["InventoryItemInput"] | null;
+            /** @description True when the item is deleted */
+            itemDeleted: boolean;
+            /** @description True when this order line was already recorded and nothing new was written */
+            duplicate: boolean;
+        };
+        ReverseInventorySaleResultInput: {
+            sale: components["schemas"]["InventorySaleInput"];
+            /** @description The item after the reversal; null when it is deleted */
+            item: components["schemas"]["InventoryItemInput"] | null;
+            /** @description True when the item is deleted; the copies went back to it and it stays deleted. When the deleted item was out for grading, the copies are in a new deleted item instead (the sale_reversed movement's itemId; its relatedItemId is the original item) */
+            itemDeleted: boolean;
+        };
+        PaginatedInventorySalesResponseInput: {
+            /** @description The sales on this page, newest sold date first */
+            sales: components["schemas"]["InventorySaleInput"][];
+            /** @description Sales matching the filters, on all pages */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Sales skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryCostValueInput: {
+            /** @description ISO 4217 code */
+            currency: string;
+            /** @description Sum of unit cost times copies in this currency, 2 decimal places */
+            value: string;
+        };
+        InventoryOnHandRowInput: {
+            /**
+             * Format: uuid
+             * @description Card id
+             */
+            cardId: string;
+            /** @description Parallel id, or null for the base card */
+            parallelId: string | null;
+            card: components["schemas"]["InventoryCardSummaryInput"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade; null when grouped by card or not graded */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier; null when grouped by card or none */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade; null when grouped by card or none */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition; null when grouped by card or none */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, one of your spellings when they differ only in letter case; null when grouped by card or none */
+            conditionLabel: string | null;
+            /** @description Grouped by condition: the language code of the group when it differs from the card's own language, as an item shows it; null when the copies are in the card's own language or no language is known. Always null when grouped by card */
+            language: string | null;
+            /** @description Copies at the business (status available) */
+            onHand: number;
+            /** @description Copies sent to a grader */
+            outForGrading: number;
+            /** @description Number of items in the group that hold copies */
+            itemCount: number;
+            /** @description Copies with no unit cost; they are not in costValue */
+            quantityWithoutCost: number;
+            /** @description Value at cost per currency, ordered by currency code, counting copies at the business and out for grading */
+            costValue: components["schemas"]["InventoryCostValueInput"][];
+        };
+        PaginatedInventoryOnHandResponseInput: {
+            /** @description The groups on this page */
+            rows: components["schemas"]["InventoryOnHandRowInput"][];
+            /** @description Number of groups that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of groups skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryValueByCurrencyInput: {
+            /** @description ISO 4217 code */
+            currency: string;
+            /** @description Sum of unit cost times copies, 2 decimal places */
+            costValue: string;
+            /** @description Copies counted in costValue */
+            quantityWithCost: number;
+            /** @description Copies in this currency with no unit cost; not in costValue */
+            quantityWithoutCost: number;
+        };
+        InventoryValueInput: {
+            /** @description One entry per currency, ordered by currency code; empty when there is no stock */
+            byCurrency: components["schemas"]["InventoryValueByCurrencyInput"][];
+            /** @description Copies with no unit cost, in all currencies */
+            quantityWithoutCost: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        GradingSendInput: {
+            /** @description Copies sent for grading; all the copies on hand when left out */
+            quantity?: number;
+            /**
+             * Format: uuid
+             * @description Id of the grading company the copies are sent to
+             */
+            gradingCompanyId: string;
+            /** @description Your reference for this submission, such as the grading company's order number */
+            submissionReference: string & (unknown & unknown);
+            /** @description Date the copies were sent (YYYY-MM-DD), not later than tomorrow; today's date in UTC when left out */
+            sentDate?: string;
+            /** @description Why the copies are sent for grading; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what sent them; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        GradingSendResultInput: {
+            /** @description The item that is out for grading, with the sent copies */
+            item: components["schemas"]["InventoryItemInput"];
+            /** @description The item that keeps the copies not sent; null when all the copies were sent */
+            remaining: components["schemas"]["InventoryItemInput"] | null;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        GradingReturnInput: {
+            /** @description One entry per copy that came back; a graded entry makes a slab, an ungraded one a loose card */
+            results: (components["schemas"]["GradingReturnUngradedResultInput"] | components["schemas"]["GradingReturnGradedResultInput"])[];
+            /** @description Grading fee for one copy, in the item's currency: a decimal with at most 4 places, as a string or a number. Added to the cost of every copy in the call, ungraded ones included; return copies with another fee in a separate call */
+            feePerCard?: string | number;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory where the returned copies are put; without it they go to the item's own location, or to no location when that location was deleted
+             */
+            locationId?: string;
+            /** @description Your own reference for who or what recorded the return; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        GradingReturnGradedResultInput: {
+            /**
+             * Format: uuid
+             * @description Catalog grade id of the grade the copy received
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Slab grading detail as read from the slab, such as a card reader result */
+            grading?: components["schemas"]["SlabGradingDetailInput"];
+            /** @description Grading certification number of the slab; unique in the business */
+            certNumber?: string & (unknown & unknown);
+        };
+        GradingReturnUngradedResultInput: {
+            /**
+             * @description Marks a copy that came back without a grade
+             * @constant
+             */
+            ungraded: true;
+            /** @description Why the copy came back without a grade; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+        };
+        GradingReturnResponseInput: {
+            /** @description The items that now hold the copies that came back graded, which can be existing items they merged into; empty when the item was deleted */
+            slabs: components["schemas"]["InventoryItemInput"][];
+            /** @description The items that now hold the copies that came back without a grade, which can be existing items they merged into; empty when the item was deleted */
+            ungraded: components["schemas"]["InventoryItemInput"][];
+            /** @description The item that was out for grading, with the returned copies taken off; after the last copy it stays at quantity 0, still out for grading, as the record of the submission. Null when it was deleted */
+            outItem: components["schemas"]["InventoryItemInput"] | null;
+            /** @description True when the item that was out for grading no longer exists */
+            itemDeleted: boolean;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryItemImageInput: {
+            /**
+             * Format: uuid
+             * @description Image id
+             */
+            imageId: string;
+            role: components["schemas"]["ImageRoleInput"];
+            source: components["schemas"]["ImageSourceInput"];
+            /** @description Order within the role (corners and other); always 0 for front and back */
+            position: number;
+            /** @description API path of the full-size JPEG */
+            fullImageUrl: string;
+            /** @description API path of the thumbnail JPEG */
+            thumbnailUrl: string;
+            /**
+             * Format: date-time
+             * @description When the image was uploaded (ISO 8601)
+             */
+            uploadedAt: string;
+        };
+        InventoryItemImagesResponseInput: {
+            /** @description Current images: front, back, corners, other, then by position. At most 12. */
+            images: components["schemas"]["InventoryItemImageInput"][];
+        };
+        AddInventoryItemImageInput: {
+            /**
+             * Format: binary
+             * @description The image file (JPEG, PNG, WebP or HEIC), at most 10MB
+             */
+            image: string;
+            role: components["schemas"]["ImageRoleInput"];
+            /** @description Where the image came from (default upload). Not verified. */
+            source?: components["schemas"]["ImageSourceInput"];
+        };
+        UpdateInventoryItemImageInput: {
+            /** @description New position within the role, 0 to 1000. Only corners and other images have a position. */
+            position: number;
+        };
         ErrorResponse: {
             /** @description Error message */
             error: string;
@@ -4992,6 +7651,8 @@ export interface components {
              * @description UUID of the grade if card is graded
              */
             gradeId?: string;
+            /** @description Certification number printed on the grading slab (max 30 characters) */
+            certNumber?: string | null;
             /**
              * @description Quantity of this card to add
              * @default 1
@@ -5014,6 +7675,8 @@ export interface components {
             parallelId?: string | null;
             /** @description UUID of the grade (null to remove) */
             gradeId?: string | null;
+            /** @description Certification number printed on the grading slab, max 30 characters (null to remove) */
+            certNumber?: string | null;
             /** @description Updated quantity */
             quantity?: number;
             /** @description Purchase price (null to remove) */
@@ -5063,6 +7726,8 @@ export interface components {
              * @description UUID of the grade if card is graded
              */
             gradeId?: string;
+            /** @description Certification number printed on the grading slab */
+            certNumber?: string;
             /**
              * @description Quantity of this card in the collection
              * @default 1
@@ -5276,6 +7941,45 @@ export interface components {
             fullImageUrl: string;
             /** @description URL to retrieve the thumbnail image */
             thumbnailUrl: string;
+        };
+        /** @enum {string} */
+        ImageRole: "front" | "back" | "corners" | "other";
+        /** @enum {string} */
+        ImageSource: "upload" | "cardmagic";
+        CollectionCardImage: {
+            /**
+             * Format: uuid
+             * @description Unique identifier of the image
+             */
+            imageId: string;
+            role: components["schemas"]["ImageRole"];
+            source: components["schemas"]["ImageSource"];
+            /** @description Order within the role (corners and other); always 0 for front and back */
+            position: number;
+            /** @description API path of the full-size JPEG */
+            fullImageUrl: string;
+            /** @description API path of the thumbnail JPEG */
+            thumbnailUrl: string;
+            /** @description When the image was uploaded (ISO 8601) */
+            uploadedAt: string;
+        };
+        CollectionCardImagesResponse: {
+            /** @description Current images: front, back, corners, other, then by position. At most 12. */
+            images: components["schemas"]["CollectionCardImage"][];
+        };
+        AddCollectionCardImage: {
+            /**
+             * Format: binary
+             * @description The image file (JPEG, PNG, WebP or HEIC), at most 10MB
+             */
+            image: string;
+            role: components["schemas"]["ImageRole"];
+            /** @description Where the image came from (default upload). Not verified. */
+            source?: components["schemas"]["ImageSource"];
+        };
+        UpdateCollectionCardImage: {
+            /** @description New position within the role, 0 to 1000. Only corners and other images have a position. */
+            position: number;
         };
         CreateBinder: {
             /** @description Name of the binder */
@@ -6578,6 +9282,11 @@ export interface components {
             listing_type: "auction" | "fixed" | "both";
             /** @description Most-recent listings to return per card. Defaults to 25 (server-applied when omitted) — across a full 100-card request that is up to 2,500 datapoints. Maximum 50 (up to 5,000 datapoints per request); larger values (up to 100) are accepted but reduced to 50, with a warning in the response's messages. For a card's full history use GET /pricing/{card_id} with as_of_date. */
             limit?: number;
+            /**
+             * @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces.
+             * @enum {string}
+             */
+            source?: "ebay" | "fanatics";
         };
         PricingRecord: {
             /** @description Listing title from marketplace */
@@ -6670,6 +9379,8 @@ export interface components {
             listing_type?: string;
             /** @description Anchor date (US Eastern Time) the lookback window ends on — echoes the as_of_date input, or today when omitted. */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         SourceBreakdownItem: {
             /** @description Source name */
@@ -6906,6 +9617,8 @@ export interface components {
             limit?: number;
             /** @description Date the data was retrieved */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         MarketplaceSearchQueryEcho: {
             /** @description Search query applied */
@@ -6916,6 +9629,8 @@ export interface components {
             limit?: number;
             /** @description Date the data was retrieved */
             as_of_date: string;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         SearchMeta: {
             /** @description Breakdown by data source */
@@ -6978,6 +9693,8 @@ export interface components {
             parallel_id?: string | null;
             /** @description Grade UUID filter applied */
             grade_id?: string | null;
+            /** @description Marketplace filter applied (ebay or fanatics). Omitted when the request did not name one. */
+            source?: string;
         };
         RawTimeseriesSection: {
             /** @description Chronological buckets computed from ungraded listings only, oldest first. A bucket with no listings in any requested type is omitted entirely; empty when the card has no ungraded listings in the window, or when the grade_id filter pins a specific grade (which excludes ungraded listings). */
@@ -7166,6 +9883,1717 @@ export interface components {
             release_name: string;
             /** @description One entry per grading company that has any population data for cards in this release */
             grading_companies: components["schemas"]["ReleaseGradingCompanyPopulation"][];
+        };
+        ListingDestinationSettingField: {
+            /** @description Setting key, sent in destinations[].settings */
+            name: string;
+            /**
+             * @description Value type
+             * @enum {string}
+             */
+            type: "string" | "number" | "boolean";
+            /** @description Whether the setting must be sent to post to this destination */
+            required: boolean;
+            /** @description What the setting does */
+            description: string;
+        };
+        ListingDestinationLimits: {
+            /** @description Maximum title length */
+            title_max_length: number;
+            /** @description Maximum images per listing */
+            max_images: number;
+            /** @description Listing currency */
+            currency: string;
+            /** @description Marketplace id, e.g. EBAY_US */
+            marketplace_id: string | null;
+            /**
+             * @description Listing format
+             * @constant
+             */
+            format: "FIXED_PRICE";
+            /** @description Upper bound for quantity on this destination; the card's own quantity caps it lower */
+            max_quantity: number;
+            /** @description Minimum price */
+            min_price: number;
+        };
+        ListingDestination: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            id: "ebay";
+            /** @description Human-readable destination name */
+            display_name: string;
+            /**
+             * @description Whether listings can be created now. 'unavailable' is reserved; every destination listed today is available
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /**
+             * @description Token the client sends as destinations[].access_token: the seller's OAuth user access token
+             * @enum {string}
+             */
+            token_type: "oauth2_user_access_token" | "none";
+            /** @description Every OAuth scope the seller must consent to for posting */
+            scopes: string[];
+            /** @description Supported environments */
+            environments: ("sandbox" | "production")[];
+            /** @description Accepted per-destination settings */
+            settings: components["schemas"]["ListingDestinationSettingField"][];
+            limits: components["schemas"]["ListingDestinationLimits"];
+        };
+        ListListingDestinationsResponse: {
+            /** @description Supported destinations */
+            destinations: components["schemas"]["ListingDestination"][];
+        };
+        ListingDestinationRequest: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Client-generated key per destination; a retry with the same key never double-lists. Valid for 24 hours */
+            idempotency_key: string;
+            /** @description The seller's marketplace OAuth user access token. Required when the destination's token_type is oauth2_user_access_token (else 400). Used for this one request, never logged or stored */
+            access_token?: string;
+            /** @description Per-destination settings, as listed by GET /v1/listings/destinations (eBay: fulfillment_policy_id, payment_policy_id, return_policy_id, merchant_location_key, category_id, card_condition_id, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price). Each destination checks its own: a key it does not declare, or a value it does not accept, is a blocking issue on settings.<key> (create: status failed, DESTINATION_VALIDATION_FAILED, nothing sent; preview: ready false) */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        ListingPreviewDestinationRequest: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Per-destination settings, as listed by GET /v1/listings/destinations (eBay: fulfillment_policy_id, payment_policy_id, return_policy_id, merchant_location_key, category_id, card_condition_id, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price). Each destination checks its own: a key it does not declare, or a value it does not accept, is a blocking issue on settings.<key> (create: status failed, DESTINATION_VALIDATION_FAILED, nothing sent; preview: ready false) */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        CreateListings: {
+            /** @description Collection card UUID owned by the caller. Exactly one of collection_card_id and card */
+            collection_card_id?: string;
+            card?: components["schemas"]["ListingCard"];
+            /** @description 1 to 12 image UUIDs of your collection cards or inventory items, in the order the marketplace shows them (the first is the main image). Each must be a current image of yours (else 404 LISTING_IMAGE_NOT_FOUND). Required with card; with collection_card_id they replace the card's current front */
+            image_ids?: string[];
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price: number;
+            /** @description Units to list (default 1). With collection_card_id it must not exceed the collection card's quantity; with card it is never checked against stock */
+            quantity?: number;
+            /** @description Title override (default: generated from the card). Required when optimize_title is false */
+            title?: string;
+            /** @description Free text appended to the generated description */
+            description?: string;
+            details?: components["schemas"]["ListingDetails"];
+            /** @description Default true: the generated title (or title, when sent). false: title is required (else 400 LISTING_TITLE_REQUIRED) and used verbatim, never shortened */
+            optimize_title?: boolean;
+            /** @description Opt-in: one of your inventory items. Each destination that ends posted or already_listed is linked to it, and the item cannot be deleted while that listing is live: end the listing first. Nothing is read from the item and nothing on it changes. Not found or not yours (unknown or deleted): 404 LISTING_ITEM_NOT_FOUND, before anything is posted. A listing already linked to another item keeps that link (warning LISTING_LINKED_TO_OTHER_ITEM). Not accepted on preview */
+            link_inventory_item_id?: string;
+            /** @description Destinations to post to (1 to 5); each destination and environment at most once */
+            destinations: components["schemas"]["ListingDestinationRequest"][];
+        };
+        PreviewListing: {
+            /** @description Collection card UUID owned by the caller. Exactly one of collection_card_id and card */
+            collection_card_id?: string;
+            card?: components["schemas"]["ListingCard"];
+            /** @description 1 to 12 image UUIDs of your collection cards or inventory items, in the order the marketplace shows them (the first is the main image). Each must be a current image of yours (else 404 LISTING_IMAGE_NOT_FOUND). Required with card; with collection_card_id they replace the card's current front */
+            image_ids?: string[];
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price: number;
+            /** @description Units to list (default 1). With collection_card_id it must not exceed the collection card's quantity; with card it is never checked against stock */
+            quantity?: number;
+            /** @description Title override (default: generated from the card). Required when optimize_title is false */
+            title?: string;
+            /** @description Free text appended to the generated description */
+            description?: string;
+            details?: components["schemas"]["ListingDetails"];
+            /** @description Default true: the generated title (or title, when sent). false: title is required (else 400 LISTING_TITLE_REQUIRED) and used verbatim, never shortened */
+            optimize_title?: boolean;
+            /** @description Default false. true: the response carries suggestions, a report of what is known, missing or unconfirmed and what the title dropped to fit */
+            suggest_details?: boolean;
+            /** @description Not accepted on preview (400): link_inventory_item_id is a create-only field */
+            link_inventory_item_id?: unknown;
+            /** @description Destinations to preview (1 to 5) */
+            destinations: components["schemas"]["ListingPreviewDestinationRequest"][];
+        };
+        ListingCard: {
+            /** @description Catalog card UUID. Unknown: 404 LISTING_CARD_NOT_FOUND */
+            card_id: string;
+            /** @description Catalog parallel UUID. Must exist for this card (the card's set; a partial parallel only for its linked cards), else 400 LISTING_DETAILS_INVALID */
+            parallel_id?: string;
+            /** @description Catalog grade UUID. Present means a graded card; unknown is 400 LISTING_DETAILS_INVALID */
+            grade_id?: string;
+            /** @description Slab certification number, at most 30 characters (eBay's limit). Only with grade_id */
+            cert_number?: string;
+            /**
+             * @description Raw condition code of an ungraded card: near_mint (Near Mint; sports Near Mint or Better), light_wear (Lightly Played; sports Excellent), moderate_wear (Moderately Played; sports Very Good), heavy_wear (Heavily Played; sports Poor) or damaged (Damaged). GET /v1/inventory/raw-conditions lists the same codes with their labels. Only without grade_id. Mapped to the marketplace's condition; settings.card_condition_id wins when sent. An ungraded card needs one of the two (else 422 LISTING_CONDITION_REQUIRED); eBay has no Damaged condition: damaged is sent as eBay's lowest condition (Poor, or Heavily Played for trading card games) with a CONDITION_ASSUMED warning, so describe the damage in description
+             * @enum {string}
+             */
+            raw_condition?: "near_mint" | "light_wear" | "moderate_wear" | "heavy_wear" | "damaged";
+            /** @description Your own code for what is listed (1 to 40 of A-Z, a-z, 0-9, '.', '_', '-'), sent to the marketplace as csk-{sku}. One live listing per sku per destination and environment: posting the same sku again answers already_listed. Use a code unique to what is listed. For an inventory item, its id always fits; its reference code or SKU code can be longer or hold other characters, and a SKU code is shared by every item of the same kind */
+            sku: string;
+        };
+        ListingDetails: {
+            /** @description The card's own serial number as printed, n/N (e.g. 12/99; spaces around / are accepted). n alone is accepted when the print run is known. A string that is not a valid n/N for this card (malformed, n < 1, n > N, N < 1, no print run, or N other than the catalog's) is 400 LISTING_DETAILS_INVALID; over 20 characters is 400 VALIDATION_ERROR */
+            serial_number?: string;
+            /** @description The seller confirmed the parallel on the collection card is right. Only changes the suggestions report */
+            parallel_confirmed?: boolean;
+            /** @description Rookie card. true adds RC to the title and the Rookie feature; false removes them even when the catalog says rookie */
+            rookie?: boolean;
+            /** @description Autographed. true adds Auto to the title and Autographed: Yes; false overrides the catalog to No */
+            autograph?: boolean;
+            /** @description Relic, patch or jersey piece. true adds the Memorabilia feature; false overrides the catalog */
+            memorabilia?: boolean;
+            /** @description The team on the card (the catalog has none), e.g. New York Yankees. Trimmed; fills the eBay Team aspect where the category has one (sports) and a Team line in the description; not in the title. Empty after trimming, over 64 characters, or containing a line break or other control character is 400 VALIDATION_ERROR */
+            team?: string;
+        };
+        ListingSuggestionEntry: {
+            /**
+             * @description The listing field this entry is about
+             * @enum {string}
+             */
+            field: "year" | "release" | "set" | "card_name" | "card_number" | "team" | "parallel" | "serial_number" | "rookie" | "autograph" | "memorabilia" | "grade" | "cert_number";
+            /**
+             * @description known: CardSight has it. missing: it applies to this card and is not known. unconfirmed: CardSight has a guess or no answer the seller should check
+             * @enum {string}
+             */
+            status: "known" | "missing" | "unconfirmed";
+            /** @description What CardSight has, rendered as the title would show it; null when missing */
+            value: string | null;
+            /** @description One line to show the seller when missing or unconfirmed (English), else null */
+            prompt: string | null;
+            /**
+             * @description title: the field earns a title token. aspect: it only fills a marketplace aspect. description: it only appears in the description
+             * @enum {string}
+             */
+            affects: "title" | "aspect" | "description";
+            /** @description The details key that answers this entry on the next request; null for catalog-only fields */
+            details_key: ("serial_number" | "parallel_confirmed" | "rookie" | "autograph" | "memorabilia" | "team") | null;
+        };
+        ListingSuggestions: {
+            /** @description The title and what it left out */
+            title: {
+                /** @description The listing title */
+                text: string;
+                /** @description Title length in characters */
+                length: number;
+                /** @description Title limit (eBay: 80) */
+                max: number;
+                /** @description false when the title is the caller title sent with optimize_title false */
+                optimized: boolean;
+                /** @description Tokens the title builder removed to fit, in removal order; "name shortened" when the card name was cut */
+                dropped: string[];
+                /** @description High-value search terms the title lacks: card terms not in it, or field names (year, release, card_number) the catalog lacks */
+                missing_terms: string[];
+            };
+            /** @description One entry per field that applies to this card */
+            details: components["schemas"]["ListingSuggestionEntry"][];
+        };
+        ListingIssue: {
+            /**
+             * @description Listing error code
+             * @enum {string}
+             */
+            code: "LISTING_CARD_NOT_FOUND" | "LISTING_IMAGE_REQUIRED" | "LISTING_DESTINATION_DUPLICATED" | "LISTING_QUANTITY_EXCEEDED" | "LISTING_NOT_FOUND" | "LISTING_ENDED" | "LISTING_MANAGE_UNSUPPORTED" | "LISTING_DETAILS_INVALID" | "LISTING_TITLE_REQUIRED" | "LISTING_IMAGE_NOT_FOUND" | "LISTING_CONDITION_REQUIRED" | "LISTING_ITEM_NOT_FOUND" | "DESTINATION_UNAVAILABLE" | "DESTINATION_VALIDATION_FAILED" | "DESTINATION_IDEMPOTENCY_CONFLICT" | "DESTINATION_IN_PROGRESS" | "DESTINATION_TOKEN_EXPIRED" | "DESTINATION_TOKEN_SCOPE" | "DESTINATION_POLICY_MISSING" | "DESTINATION_REJECTED" | "DESTINATION_RATE_LIMITED" | "DESTINATION_UPSTREAM_ERROR" | "DESTINATION_TIMEOUT" | "DESTINATION_LISTING_NOT_FOUND" | "DESTINATION_RECONCILED" | "CONDITION_ASSUMED" | "LISTING_LINKED_TO_OTHER_ITEM" | "LISTING_LINK_FAILED";
+            /** @description Human-readable issue */
+            message: string;
+            /** @description Dotted path to the offending field, e.g. settings.payment_policy_id or aspects.Grade */
+            field?: string;
+        };
+        ListingDestinationError: {
+            /**
+             * @description Listing error code
+             * @enum {string}
+             */
+            code: "LISTING_CARD_NOT_FOUND" | "LISTING_IMAGE_REQUIRED" | "LISTING_DESTINATION_DUPLICATED" | "LISTING_QUANTITY_EXCEEDED" | "LISTING_NOT_FOUND" | "LISTING_ENDED" | "LISTING_MANAGE_UNSUPPORTED" | "LISTING_DETAILS_INVALID" | "LISTING_TITLE_REQUIRED" | "LISTING_IMAGE_NOT_FOUND" | "LISTING_CONDITION_REQUIRED" | "LISTING_ITEM_NOT_FOUND" | "DESTINATION_UNAVAILABLE" | "DESTINATION_VALIDATION_FAILED" | "DESTINATION_IDEMPOTENCY_CONFLICT" | "DESTINATION_IN_PROGRESS" | "DESTINATION_TOKEN_EXPIRED" | "DESTINATION_TOKEN_SCOPE" | "DESTINATION_POLICY_MISSING" | "DESTINATION_REJECTED" | "DESTINATION_RATE_LIMITED" | "DESTINATION_UPSTREAM_ERROR" | "DESTINATION_TIMEOUT" | "DESTINATION_LISTING_NOT_FOUND" | "DESTINATION_RECONCILED" | "CONDITION_ASSUMED" | "LISTING_LINKED_TO_OTHER_ITEM" | "LISTING_LINK_FAILED";
+            /** @description Human-readable error */
+            message: string;
+            /** @description Safe to retry with the same idempotency_key */
+            retryable: boolean;
+            /**
+             * @description What the seller should do next
+             * @enum {string}
+             */
+            user_action: "none" | "retry_later" | "reconnect_account" | "fix_listing" | "setup_seller_account" | "check_marketplace" | "contact_support";
+            /** @description The marketplace's own error id, when there is one */
+            marketplace_code: string | null;
+            /** @description Dotted path to the offending field (validation failures) */
+            field?: string;
+        };
+        ListingDestinationResult: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Idempotency key from the request */
+            idempotency_key: string;
+            /**
+             * @description posted: listed by this call. failed: nothing was created; see error. duplicate: a retry of a finished key; see original_status. unknown: sent but no answer; check the marketplace before retrying. already_listed: this card was posted to this destination before; nothing was sent and reference/url point at that listing
+             * @enum {string}
+             */
+            status: "posted" | "failed" | "duplicate" | "unknown" | "already_listed";
+            /** @description Marketplace listing id (posted, already_listed, duplicate of posted) */
+            reference: string | null;
+            /** @description Marketplace listing URL */
+            url: string | null;
+            /** @description Attempt id for support */
+            attempt_id: string;
+            /** @description posted and already_listed: the CardSight listing id that addresses this listing on GET /v1/listings, POST /v1/listings/{id}/status, PATCH /v1/listings/{id} and POST /v1/listings/{id}/end */
+            listing_id?: string;
+            /** @description already_listed only: when the card was first posted to this destination (ISO 8601) */
+            listed_at?: string;
+            /** @description already_listed only: when CardSight last observed this listing as posted (ISO 8601). The last state CardSight observed, never live truth */
+            status_observed_at?: string;
+            /**
+             * @description duplicate only: status of the first attempt. A duplicate of unknown is still unknown
+             * @enum {string}
+             */
+            original_status?: "posted" | "unknown";
+            /** @description Only when the request sent link_inventory_item_id, on posted and already_listed: the inventory item this listing is linked to (the earlier one with LISTING_LINKED_TO_OTHER_ITEM), or null when the link could not be written (LISTING_LINK_FAILED) */
+            inventory_item_id?: string | null;
+            /** @description Issues that stopped this destination (status failed, DESTINATION_VALIDATION_FAILED) */
+            blocking: components["schemas"]["ListingIssue"][];
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssue"][];
+            /** @description Why the destination was not posted, or null */
+            error: components["schemas"]["ListingDestinationError"] | null;
+        };
+        ListingCardGrading: {
+            /** @description Grading company */
+            company: string;
+            /** @description Grade */
+            grade: string;
+        };
+        ListingCardSummary: {
+            /** @description Collection card UUID; null for a listing made from card */
+            collection_card_id: string | null;
+            /** @description Catalog card UUID */
+            card_id: string;
+            /** @description Card name */
+            name: string;
+            /** @description Card number */
+            number: string | null;
+            /** @description Set name */
+            set_name: string;
+            /** @description Release name */
+            release_name: string;
+            /** @description Release year */
+            year: number | null;
+            /** @description Segment name */
+            segment: string;
+            /** @description Owned parallel name */
+            parallel: string | null;
+            /** @description Grading, when the card is graded */
+            grading: components["schemas"]["ListingCardGrading"] | null;
+        };
+        ListingsResponse: {
+            /** @description Request id */
+            request_id: string;
+            /**
+             * @description Roll-up: all_posted when every destination is posted, already_listed or a duplicate of posted; all_failed when none is; else partial. unknown counts as not posted
+             * @enum {string}
+             */
+            outcome: "all_posted" | "partial" | "all_failed";
+            card: components["schemas"]["ListingCardSummary"];
+            /** @description Listing title */
+            title: string;
+            /** @description Price in USD, as sent */
+            price: number;
+            /** @description Units listed */
+            quantity: number;
+            /** @description One result per requested destination, in request order */
+            destinations: components["schemas"]["ListingDestinationResult"][];
+        };
+        ListingPreviewImage: {
+            /**
+             * @description Image role
+             * @enum {string}
+             */
+            role: "front" | "back" | "corners" | "other";
+            /** @description Short-lived URL the marketplace would fetch */
+            url: string;
+        };
+        ListingPreviewDestination: {
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Would this destination be attempted on create (available, no blocking issues) */
+            ready: boolean;
+            /** @description Issues that stop this destination from posting */
+            blocking: components["schemas"]["ListingIssue"][];
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssue"][];
+            /** @description The marketplace payload that would post (eBay: sku, inventoryItem, offer). Never contains a token */
+            payload: unknown;
+        };
+        ListingPreview: {
+            /** @description Request id */
+            request_id: string;
+            card: components["schemas"]["ListingCardSummary"];
+            /** @description Listing title */
+            title: string;
+            /** @description Price in USD, as sent */
+            price: number;
+            /** @description Units to list */
+            quantity: number;
+            /** @description Listing images in marketplace order: image_ids as sent, else the collection card's current front */
+            images: components["schemas"]["ListingPreviewImage"][];
+            /** @description One preview per requested destination, in request order */
+            destinations: components["schemas"]["ListingPreviewDestination"][];
+            suggestions?: components["schemas"]["ListingSuggestions"];
+        };
+        ListingTokenRequest: {
+            /** @description The seller's marketplace OAuth user access token. Used for this one request, never logged or stored */
+            access_token: string;
+        };
+        UpdateListing: {
+            /** @description The seller's marketplace OAuth user access token. Used for this one request, never logged or stored */
+            access_token: string;
+            /** @description Asking price in USD. Always the caller's; the API never suggests or fills a price */
+            price?: number;
+            /** @description New units available. For a collection card listing it must not exceed the collection card's quantity */
+            quantity?: number;
+            /** @description New title; the listing title is replaced with it */
+            title?: string;
+            /** @description Free text appended to the generated description, as on create. Not accepted for a listing made from card (422 LISTING_DETAILS_INVALID): end it and create it again */
+            description?: string;
+            details?: components["schemas"]["ListingDetails"];
+            /** @description Settings to change (eBay: policy ids, merchant_location_key, best_offer, best_offer_auto_accept_price, best_offer_auto_decline_price; an auto price of 0 removes it, one not sent stays). category_id and card_condition_id are accepted but not applied: a live listing keeps its category and condition. A key the destination does not declare is status failed, DESTINATION_VALIDATION_FAILED on settings.<key>, before any marketplace call */
+            settings?: {
+                [key: string]: string | number | boolean;
+            };
+        };
+        ListingRecord: {
+            /** @description CardSight listing id */
+            id: string;
+            /** @description Collection card UUID; null for a listing made from card */
+            collection_card_id: string | null;
+            /** @description Catalog card UUID, for both kinds of listing */
+            card_id: string;
+            /** @description The sku of a listing made from card (the marketplace SKU is csk-{sku}); null for a collection card listing */
+            sku: string | null;
+            /**
+             * @description Marketplace destination id
+             * @enum {string}
+             */
+            destination: "ebay";
+            /**
+             * @description Marketplace environment
+             * @enum {string}
+             */
+            environment: "sandbox" | "production";
+            /** @description Marketplace listing id (eBay listingId) */
+            reference: string;
+            /** @description Marketplace listing URL */
+            url: string | null;
+            /**
+             * @description Last status CardSight observed: posted or ended
+             * @enum {string}
+             */
+            status: "posted" | "ended";
+            /** @description When CardSight posted the listing (ISO 8601) */
+            listed_at: string;
+            /** @description When CardSight last observed status (ISO 8601). Never live truth: POST /v1/listings/{id}/status refreshes it */
+            status_observed_at: string;
+            /** @description When CardSight first observed the listing ended (ISO 8601), or null */
+            ended_at: string | null;
+            /** @description The inventory item this listing is linked to (link_inventory_item_id on create), or null */
+            inventory_item_id: string | null;
+        };
+        ListListingsResponse: {
+            /** @description Request id */
+            request_id: string;
+            /** @description The caller's listings, newest first */
+            listings: components["schemas"]["ListingRecord"][];
+            /** @description Listings matching the filters */
+            total_count: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Rows skipped */
+            offset: number;
+        };
+        MarketplaceListingState: {
+            /**
+             * @description What the marketplace says now. not_found: no live offer matches this listing
+             * @enum {string}
+             */
+            live_status: "active" | "ended" | "not_found";
+            /** @description Marketplace's own offer status (eBay PUBLISHED or UNPUBLISHED) */
+            offer_status: string | null;
+            /** @description Marketplace's own listing status (eBay ACTIVE, OUT_OF_STOCK, ENDED, ...) */
+            listing_status: string | null;
+            /** @description Units sold, when the marketplace reports it */
+            sold_quantity: number | null;
+        };
+        ManageListingResponse: {
+            /** @description Request id */
+            request_id: string;
+            /**
+             * @description The operation performed
+             * @enum {string}
+             */
+            action: "status" | "update" | "end";
+            /**
+             * @description ok: the marketplace answered. failed: nothing changed; see error. unknown: a change was sent without an answer; check the marketplace before retrying
+             * @enum {string}
+             */
+            status: "ok" | "failed" | "unknown";
+            listing: components["schemas"]["ListingRecord"];
+            /** @description What the marketplace reported (status ok), or null */
+            marketplace: components["schemas"]["MarketplaceListingState"] | null;
+            /** @description Attempt id for support */
+            attempt_id: string;
+            /** @description Non-blocking issues */
+            warnings: components["schemas"]["ListingIssue"][];
+            /** @description Why the operation failed, or null */
+            error: components["schemas"]["ListingDestinationError"] | null;
+        };
+        RawCondition: {
+            /** @description Stable condition code, sent as `rawCondition` on inventory items (e.g. `near_mint`) */
+            code: string;
+            /** @description Display order, best condition first */
+            sortOrder: number;
+            /** @description Label used for trading card games (e.g. "Near Mint (NM)") */
+            tcgLabel: string;
+            /** @description Label used for sports cards (e.g. "Near Mint or Better") */
+            sportsLabel: string;
+            /** @description What the condition allows, when documented */
+            description: string | null;
+        };
+        RawConditionList: {
+            /** @description Every raw condition, ordered by sortOrder */
+            conditions: components["schemas"]["RawCondition"][];
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateBusiness: {
+            /** @description Business name */
+            name: string & (unknown & unknown);
+            /** @description Your own reference for this business, unique among your businesses. Absent or null stores no reference. */
+            externalReference?: (string & (unknown & unknown)) | null;
+        };
+        UpdateBusiness: {
+            /** @description Business name */
+            name: string & (unknown & unknown);
+            /** @description Your own reference for this business, unique among your businesses. Absent or null stores no reference. */
+            externalReference?: (string & (unknown & unknown)) | null;
+        };
+        Business: {
+            /**
+             * Format: uuid
+             * @description Business id
+             */
+            id: string;
+            /** @description Business name */
+            name: string;
+            /** @description Your own reference for this business, or null */
+            externalReference: string | null;
+            /**
+             * Format: date-time
+             * @description When the business was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the business was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedBusinessesResponse: {
+            /** @description The businesses on this page, newest first */
+            businesses: components["schemas"]["Business"][];
+            /** @description Number of businesses matching the query */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of businesses skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventory: {
+            /**
+             * Format: uuid
+             * @description Id of the business this inventory belongs to
+             */
+            businessId: string;
+            /** @description Inventory name, unique among the business's inventories */
+            name: string & (unknown & unknown);
+            /** @description Short label for this inventory. Absent or null stores no label. */
+            label?: (string & (unknown & unknown)) | null;
+            /** @description Free-text description; line breaks are allowed between lines. Absent or null stores none. */
+            description?: (string & (unknown & unknown)) | null;
+        };
+        UpdateInventory: {
+            /** @description Inventory name, unique among the business's inventories */
+            name: string & (unknown & unknown);
+            /** @description Short label for this inventory. Absent or null stores no label. */
+            label?: (string & (unknown & unknown)) | null;
+            /** @description Free-text description; line breaks are allowed between lines. Absent or null stores none. */
+            description?: (string & (unknown & unknown)) | null;
+        };
+        Inventory: {
+            /**
+             * Format: uuid
+             * @description Inventory id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business this inventory belongs to
+             */
+            businessId: string;
+            /** @description Inventory name */
+            name: string;
+            /** @description Short label, or null */
+            label: string | null;
+            /** @description Description, or null */
+            description: string | null;
+            /**
+             * Format: date-time
+             * @description When the inventory was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the inventory was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventoriesResponse: {
+            /** @description The inventories on this page, newest first */
+            inventories: components["schemas"]["Inventory"][];
+            /** @description Number of inventories in the business */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of inventories skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventoryLocation: {
+            /** @description Location name, unique among the inventory's locations */
+            name: string & (unknown & unknown);
+        };
+        UpdateInventoryLocation: {
+            /** @description Location name, unique among the inventory's locations */
+            name: string & (unknown & unknown);
+        };
+        InventoryLocation: {
+            /**
+             * Format: uuid
+             * @description Location id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory this location belongs to
+             */
+            inventoryId: string;
+            /** @description Location name */
+            name: string;
+            /**
+             * Format: date-time
+             * @description When the location was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the location was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventoryLocationsResponse: {
+            /** @description The locations on this page, newest first */
+            locations: components["schemas"]["InventoryLocation"][];
+            /** @description Number of locations in the inventory */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of locations skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        CreateInventoryItem: {
+            /**
+             * Format: uuid
+             * @description Catalog card id
+             */
+            cardId: string;
+            /**
+             * Format: uuid
+             * @description Catalog parallel id; must exist for the card
+             */
+            parallelId?: string;
+            /**
+             * Format: uuid
+             * @description Catalog grade id (the card grade)
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+            /** @description Language code such as ja or pt-br; stored only when it differs from the card's own language */
+            language?: string;
+            /** @description Your SKU code for this kind of item; without it the SKU of the kind is found or created with a generated code */
+            sku?: string & (unknown & unknown);
+            /** @description Copies added; must be 1 with a cert number or serial number */
+            quantity: number;
+            /** @description Cost of one copy: a decimal with at most 4 places, as a string or a number */
+            unitCost?: string | number;
+            /** @description ISO 4217 code of unitCost and askingPrice. Default USD */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places, as a string or a number */
+            askingPrice?: string | number;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory
+             */
+            locationId?: string;
+            /** @description Where in the location, such as a box or a row */
+            slot?: string & (unknown & unknown);
+            /** @description Grading certification number; unique in the business */
+            certNumber?: string & (unknown & unknown);
+            /** @description Serial number printed on the card, such as 12/99 */
+            serialNumber?: string & (unknown & unknown);
+            /** @description Your own code for this item; unique in the business */
+            referenceCode?: string & (unknown & unknown);
+            /** @description Up to 10 text values under keys of A-Z, 0-9 and underscore; keys are upper-cased */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD), not later than tomorrow */
+            acquiredDate?: string;
+            /** @description Free-text notes */
+            notes?: string & (unknown & unknown);
+            /** @description Why the stock is added; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what added it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        UpdateInventoryItem: {
+            /** @description Copies on hand (absolute); at most 1 with a cert number or serial number; cannot be cleared. Needs expectedQuantity */
+            quantity?: number;
+            /** @description The quantity you last saw; required with quantity. When it differs from the current one the edit is refused with 409 */
+            expectedQuantity?: number;
+            /** @description Cost of one copy: a decimal with at most 4 places; null clears it */
+            unitCost?: string | number | null;
+            /** @description ISO 4217 code of unitCost and askingPrice; cannot be cleared */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places; null clears it */
+            askingPrice?: string | number | null;
+            locationId?: string | null;
+            /** @description Where in the location; null clears it */
+            slot?: (string & (unknown & unknown)) | null;
+            /** @description Free-text notes; null clears them */
+            notes?: (string & (unknown & unknown)) | null;
+            /** @description Your own code for this item; can be added once, never changed or cleared (409) */
+            referenceCode?: (string & (unknown & unknown)) | null;
+            /** @description Grading certification number; null clears it */
+            certNumber?: (string & (unknown & unknown)) | null;
+            /** @description Serial number printed on the card; null clears it */
+            serialNumber?: (string & (unknown & unknown)) | null;
+            /** @description Raw condition code; refused on a graded item; a change moves the item to the SKU of its new kind */
+            rawCondition?: string | null;
+            /** @description Your own condition wording; refused on a graded item; a change moves the item to the SKU of its new kind */
+            conditionLabel?: (string & (unknown & unknown)) | null;
+            /** @description Note on this copy's condition; null clears it */
+            conditionNote?: (string & (unknown & unknown)) | null;
+            /** @description Language code such as ja; null or the card's own language means the card's own language. A change moves the item to the SKU of its new kind */
+            language?: string | null;
+            /** @description Replaces all custom fields; {} clears them */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD); null clears it */
+            acquiredDate?: string | null;
+            /** @description Why the item is edited; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what edited it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        RemoveInventoryStock: {
+            /** @description Copies written off; at most the quantity on hand */
+            quantity: number;
+            /** @description Why the stock is written off; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what wrote it off; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        InventoryCardSummary: {
+            /**
+             * Format: uuid
+             * @description Card id
+             */
+            id: string;
+            /** @description Card name */
+            name: string;
+            /** @description Card number, or null */
+            number: string | null;
+            /**
+             * Format: uuid
+             * @description Set id
+             */
+            setId: string;
+            /** @description Set name */
+            setName: string;
+            /**
+             * Format: uuid
+             * @description Release id
+             */
+            releaseId: string;
+            /** @description Release name */
+            releaseName: string;
+            /** @description Segment name, such as Baseball or Pokemon */
+            segment: string;
+        };
+        InventoryItem: {
+            /**
+             * Format: uuid
+             * @description Item id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business
+             */
+            businessId: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory
+             */
+            inventoryId: string;
+            /**
+             * @description Always card
+             * @constant
+             */
+            itemType: "card";
+            card: components["schemas"]["InventoryCardSummary"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade, or null */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier, or null */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade, or null */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition, or null */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, or null */
+            conditionLabel: string | null;
+            /** @description Note on the condition, or null */
+            conditionNote: string | null;
+            /** @description Copies on hand, including copies listed elsewhere */
+            quantity: number;
+            /** @description Cost of one copy, 4 decimal places; null when unknown */
+            unitCost: string | null;
+            /** @description ISO 4217 code of unitCost and askingPrice */
+            currency: string;
+            /** @description Asking price of one copy, 2 decimal places, or null */
+            askingPrice: string | null;
+            /** @description The location, or null */
+            location: {
+                /**
+                 * Format: uuid
+                 * @description Location id
+                 */
+                id: string;
+                /** @description Location name */
+                name: string;
+                /** @description True when the location has been deleted */
+                deleted: boolean;
+            } | null;
+            /** @description Where in the location, or null */
+            slot: string | null;
+            /** @description Grading certification number, or null */
+            certNumber: string | null;
+            /** @description Serial number, or null */
+            serialNumber: string | null;
+            /** @description Your own code for this item, or null */
+            referenceCode: string | null;
+            /** @description Your own text values; {} when none */
+            customFields: {
+                [key: string]: string;
+            };
+            /** @description Language code; null means the card's own language */
+            language: string | null;
+            /** @description The SKU of this kind of item */
+            sku: {
+                /**
+                 * Format: uuid
+                 * @description SKU id
+                 */
+                id: string;
+                /** @description SKU code */
+                code: string;
+            };
+            /**
+             * @description available, or out_for_grading while sent to a grader
+             * @enum {string}
+             */
+            status: "available" | "out_for_grading";
+            /** @description The grading submission while out for grading, else null */
+            grading: {
+                /**
+                 * Format: uuid
+                 * @description Grading company id
+                 */
+                companyId: string;
+                /** @description Grading company name */
+                companyName: string;
+                /** @description Your submission reference, or null */
+                submissionReference: string | null;
+                /** @description Date sent, or null */
+                sentDate: string | null;
+            } | null;
+            splitFromItemId: string | null;
+            /** @description Date the stock was acquired, or null */
+            acquiredDate: string | null;
+            /** @description Free-text notes, or null */
+            notes: string | null;
+            /** @description Number of current images of the item (at most 12) */
+            imageCount: number;
+            /** @description The current front image, or null when the item has none */
+            primaryImage: components["schemas"]["InventoryItemImage"] | null;
+            /**
+             * Format: date-time
+             * @description When the item was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the item was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        InventoryItemReceiveResult: {
+            /**
+             * @description created: a new item; merged: the copies were added to an identical item
+             * @enum {string}
+             */
+            result: "created" | "merged";
+            item: components["schemas"]["InventoryItem"];
+            /**
+             * Format: uuid
+             * @description Id of the item the copies were added to; only when merged
+             */
+            mergedInto?: string;
+        };
+        PaginatedInventoryItemsResponse: {
+            /** @description The items on this page, in the order of `sort` and `order` */
+            items: components["schemas"]["InventoryItem"][];
+            /** @description Number of items that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of items skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        InventoryMovement: {
+            /**
+             * Format: uuid
+             * @description Movement id
+             */
+            id: string;
+            /**
+             * @description What happened
+             * @enum {string}
+             */
+            type: "received" | "edited" | "moved" | "transferred" | "split" | "sold" | "sale_reversed" | "sent_for_grading" | "graded" | "returned_ungraded" | "removed" | "deleted" | "restored" | "location_deleted" | "location_restored" | "inventory_deleted" | "inventory_restored" | "business_deleted" | "business_restored";
+            itemId: string | null;
+            relatedItemId: string | null;
+            inventoryId: string | null;
+            locationId: string | null;
+            /** @description Change in the number of copies; negative when copies left, 0 when none changed */
+            quantityDelta: number;
+            /** @description The state before the change, or null. Its keys depend on `type`; it is returned exactly as recorded */
+            before: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The state after the change, or null. Its keys depend on `type`; it is returned exactly as recorded */
+            after: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Why it happened, as given with the change; null when none was given */
+            reason: string | null;
+            /** @description Your own reference for who or what made the change; null when none was given */
+            actorReference: string | null;
+            saleId: string | null;
+            /** @description Id of the request that made the change; null when not known */
+            requestId: string | null;
+            /** @description When it happened (ISO 8601) */
+            createdAt: string;
+            /** @description The card of the item; null for entries about a business, an inventory or a location */
+            card: components["schemas"]["InventoryCardSummary"] | null;
+        };
+        PaginatedInventoryMovementsResponse: {
+            /** @description The movements on this page, newest first */
+            movements: components["schemas"]["InventoryMovement"][];
+            /** @description Movements matching the filters, on all pages */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Movements skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        UpdateInventorySku: {
+            /** @description The new SKU code, unique in the business (compared ignoring letter case) */
+            code: string & (unknown & unknown);
+        };
+        InventorySku: {
+            /**
+             * Format: uuid
+             * @description SKU id
+             */
+            id: string;
+            /** @description SKU code */
+            code: string;
+            /**
+             * @description client: a code you chose; generated: a code CardSight made
+             * @enum {string}
+             */
+            source: "client" | "generated";
+            /**
+             * @description Always card
+             * @constant
+             */
+            itemType: "card";
+            card: components["schemas"]["InventoryCardSummary"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade, or null */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier, or null */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade, or null */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition, or null */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, or null */
+            conditionLabel: string | null;
+            /** @description Language code; null means the card's own language */
+            language: string | null;
+            /** @description Copies on hand across the business's inventories: available items only; 0 when none */
+            quantity: number;
+            /**
+             * Format: date-time
+             * @description When the SKU was created (ISO 8601)
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the SKU was last changed (ISO 8601)
+             */
+            updatedAt: string;
+        };
+        PaginatedInventorySkusResponse: {
+            /** @description The SKUs on this page, newest first */
+            skus: components["schemas"]["InventorySku"][];
+            /** @description Number of SKUs that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of SKUs skipped */
+            offset: number;
+            /** @description Request id */
+            requestId: string;
+        };
+        BulkInventoryItemRow: {
+            /**
+             * Format: uuid
+             * @description Catalog card id
+             */
+            cardId: string;
+            /**
+             * Format: uuid
+             * @description Catalog parallel id; must exist for the card
+             */
+            parallelId?: string;
+            /**
+             * Format: uuid
+             * @description Catalog grade id (the card grade)
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+            /** @description Language code such as ja or pt-br; stored only when it differs from the card's own language */
+            language?: string;
+            /** @description Your SKU code for this kind of item; without it the SKU of the kind is found or created with a generated code */
+            sku?: string & (unknown & unknown);
+            /** @description Copies added; must be 1 with a cert number or serial number */
+            quantity: number;
+            /** @description Cost of one copy: a decimal with at most 4 places, as a string or a number */
+            unitCost?: string | number;
+            /** @description ISO 4217 code of unitCost and askingPrice. Default USD */
+            currency?: string;
+            /** @description Asking price of one copy: a decimal with at most 2 places, as a string or a number */
+            askingPrice?: string | number;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory
+             */
+            locationId?: string;
+            /** @description Where in the location, such as a box or a row */
+            slot?: string & (unknown & unknown);
+            /** @description Grading certification number; unique in the business */
+            certNumber?: string & (unknown & unknown);
+            /** @description Serial number printed on the card, such as 12/99 */
+            serialNumber?: string & (unknown & unknown);
+            /** @description Your own code for this item; unique in the business */
+            referenceCode?: string & (unknown & unknown);
+            /** @description Up to 10 text values under keys of A-Z, 0-9 and underscore; keys are upper-cased */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description Date the stock was acquired (YYYY-MM-DD), not later than tomorrow */
+            acquiredDate?: string;
+            /** @description Free-text notes */
+            notes?: string & (unknown & unknown);
+            /** @description Why the stock is added; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what added it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+            /** @description The grading object of an identify result (detection.grading), copied as it is. Explicit gradeId, qualifierId, autoGradeId and certNumber win over it. */
+            grading?: components["schemas"]["SlabGradingDetail"];
+        };
+        BulkAddInventoryItems: {
+            /** @description The rows to add, 1 to 500. Each row is checked on its own: a refused row is reported in the results and the others go on */
+            items: components["schemas"]["BulkInventoryItemRow"][];
+            /** @description Your own reference for who or what added the items; kept in the history of every row that does not give its own */
+            actorReference?: string & (unknown & unknown);
+        };
+        BulkAddInventoryItemsResult: {
+            /** @description One entry per row, in the order of `items` */
+            results: {
+                /** @description Position of the row in `items`, counting from 0 */
+                index: number;
+                /**
+                 * @description created: a new item; merged: the copies were added to an identical item; error: the row was refused and nothing of it was saved
+                 * @enum {string}
+                 */
+                status: "created" | "merged" | "error";
+                /**
+                 * Format: uuid
+                 * @description Id of the item that was created or that received the copies; absent when the row is an error
+                 */
+                itemId?: string;
+                /** @description Why the row was refused; present only when the status is error */
+                error?: {
+                    /** @description Error code, such as VALIDATION_ERROR */
+                    code: string;
+                    /** @description What is wrong with the row */
+                    message: string;
+                };
+            }[];
+            /** @description How many rows ended in each status */
+            summary: {
+                /** @description Rows that created a new item */
+                created: number;
+                /** @description Rows that added copies to an identical item */
+                merged: number;
+                /** @description Rows that were refused */
+                error: number;
+            };
+        };
+        SplitInventoryItem: {
+            /** @description Copies that go to the new item; less than the quantity on hand */
+            quantity: number;
+            /** @description What differs on the new item. A field you leave out stays as on the original; null clears it on the new item */
+            changes?: {
+                /** @description Asking price of one copy: a decimal with at most 2 places; null clears it on the new item */
+                askingPrice?: string | number | null;
+                locationId?: string | null;
+                /** @description Where in the location; null clears it on the new item */
+                slot?: (string & (unknown & unknown)) | null;
+                /** @description Free-text notes; null clears them on the new item */
+                notes?: (string & (unknown & unknown)) | null;
+                /** @description Raw condition code (see GET /v1/inventory/raw-conditions); null clears it; refused on a graded item */
+                rawCondition?: string | null;
+                /** @description Your own condition wording; null clears it; refused on a graded item */
+                conditionLabel?: (string & (unknown & unknown)) | null;
+                /** @description Free-text note on the condition of the new item; null clears it */
+                conditionNote?: (string & (unknown & unknown)) | null;
+            };
+            /** @description Why the item is split; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what split it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        SplitInventoryItemResult: {
+            /** @description The item that was split, with the copies taken off */
+            original: components["schemas"]["InventoryItem"];
+            /** @description The new item that holds the split-off copies */
+            created: components["schemas"]["InventoryItem"];
+        };
+        TransferInventoryItem: {
+            /**
+             * Format: uuid
+             * @description Id of the inventory the stock goes to; another inventory of the same business
+             */
+            toInventoryId: string;
+            /** @description Copies to move; all the copies on hand when left out */
+            quantity?: number;
+            /**
+             * Format: uuid
+             * @description Id of a location of the receiving inventory; the stock arrives in no location when left out
+             */
+            locationId?: string;
+            /** @description Why the stock is moved; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what moved it; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        TransferInventoryItemResult: {
+            /** @description The item in the sending inventory after the transfer; null when the item itself moved */
+            source: components["schemas"]["InventoryItem"] | null;
+            /** @description The item in the receiving inventory */
+            target: components["schemas"]["InventoryItem"];
+            /**
+             * @description moved: the item itself now belongs to the other inventory; created: a new item was created there; merged: the copies were added to an identical item there
+             * @enum {string}
+             */
+            result: "moved" | "created" | "merged";
+        };
+        CreateInventorySale: {
+            /**
+             * @description Number of copies sold
+             * @default 1
+             */
+            quantity: number;
+            /** @description The LINE total for all the copies sold, not a price per copy: a non-negative decimal, as a string or a number */
+            soldPrice: string | number;
+            /** @description Date of the sale (YYYY-MM-DD); not later than tomorrow (UTC) */
+            soldDate: string;
+            /** @description Currency of the sale; defaults to the currency of the item */
+            currency?: string;
+            /** @description Where it was sold, such as a marketplace or a show; stored lower case */
+            channel?: string & (unknown & unknown);
+            /** @description Your own order reference for this sale */
+            orderReference?: string & (unknown & unknown);
+            /** @description Your own notes about the sale */
+            notes?: string & (unknown & unknown);
+            /** @description Your own reference for who or what made the change */
+            actorReference?: string & (unknown & unknown);
+        };
+        ReverseInventorySale: {
+            /** @description Why the sale is reversed */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what made the change */
+            actorReference?: string & (unknown & unknown);
+        };
+        InventorySale: {
+            /**
+             * Format: uuid
+             * @description Sale id
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Id of the business the sale belongs to
+             */
+            businessId: string;
+            /**
+             * Format: uuid
+             * @description Id of the inventory the sale was recorded in
+             */
+            inventoryId: string;
+            itemId: string | null;
+            /**
+             * @description How the sale came in. Always manual today: CardSight does not record marketplace sales itself; listing is reserved
+             * @enum {string}
+             */
+            source: "manual" | "listing";
+            /** @description The listing the sale came from; null for a manual sale, so always null today */
+            listing: {
+                /** @description The marketplace the listing was on */
+                destination: string;
+                /**
+                 * @description The marketplace environment
+                 * @enum {string}
+                 */
+                environment: "sandbox" | "production";
+                /** @description The listing reference at the marketplace */
+                reference: string;
+            } | null;
+            /** @description Number of copies sold */
+            quantity: number;
+            /** @description The line total for all the copies */
+            soldPrice: string;
+            /** @description Cost of one copy when it was sold; null when the cost was unknown */
+            unitCostAtSale: string | null;
+            /** @description Currency of the sale */
+            currency: string;
+            /** @description Date of the sale (YYYY-MM-DD) */
+            soldDate: string;
+            /** @description Where it was sold; null when not given */
+            channel: string | null;
+            /** @description Your own order reference; null when not given */
+            orderReference: string | null;
+            /** @description Your own notes about the sale; null when none were given */
+            notes: string | null;
+            /** @description The card of the item as it was when sold; null when it is not known */
+            card: components["schemas"]["InventoryCardSummary"] | null;
+            /** @description The item as it was when sold, returned exactly as recorded */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** @description Sold price minus the cost of the copies, rounded to 2 places with a half rounding away from zero; may be negative; null when the cost is unknown or the currency of the item differs from the currency of the sale */
+            margin: string | null;
+            /** @description When the sale was reversed (ISO 8601); null when it stands */
+            reversedAt: string | null;
+            /** @description When the sale was recorded (ISO 8601) */
+            createdAt: string;
+        };
+        InventorySaleResult: {
+            sale: components["schemas"]["InventorySale"];
+            /** @description The item after the sale; null when it is deleted */
+            item: components["schemas"]["InventoryItem"] | null;
+            /** @description True when the item is deleted */
+            itemDeleted: boolean;
+            /** @description True when this order line was already recorded and nothing new was written */
+            duplicate: boolean;
+        };
+        ReverseInventorySaleResult: {
+            sale: components["schemas"]["InventorySale"];
+            /** @description The item after the reversal; null when it is deleted */
+            item: components["schemas"]["InventoryItem"] | null;
+            /** @description True when the item is deleted; the copies went back to it and it stays deleted. When the deleted item was out for grading, the copies are in a new deleted item instead (the sale_reversed movement's itemId; its relatedItemId is the original item) */
+            itemDeleted: boolean;
+        };
+        PaginatedInventorySalesResponse: {
+            /** @description The sales on this page, newest sold date first */
+            sales: components["schemas"]["InventorySale"][];
+            /** @description Sales matching the filters, on all pages */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Sales skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryCostValue: {
+            /** @description ISO 4217 code */
+            currency: string;
+            /** @description Sum of unit cost times copies in this currency, 2 decimal places */
+            value: string;
+        };
+        InventoryOnHandRow: {
+            /**
+             * Format: uuid
+             * @description Card id
+             */
+            cardId: string;
+            /** @description Parallel id, or null for the base card */
+            parallelId: string | null;
+            card: components["schemas"]["InventoryCardSummary"];
+            /** @description The parallel, or null */
+            parallel: {
+                /**
+                 * Format: uuid
+                 * @description Parallel id
+                 */
+                id: string;
+                /** @description Parallel name */
+                name: string;
+            } | null;
+            /** @description The card grade; null when grouped by card or not graded */
+            grade: {
+                /**
+                 * Format: uuid
+                 * @description Grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The grading qualifier; null when grouped by card or none */
+            qualifier: {
+                /**
+                 * Format: uuid
+                 * @description Qualifier id
+                 */
+                id: string;
+                /** @description Qualifier name */
+                name: string;
+            } | null;
+            /** @description The autograph grade; null when grouped by card or none */
+            autoGrade: {
+                /**
+                 * Format: uuid
+                 * @description Autograph grade id
+                 */
+                id: string;
+                /** @description Grade value, such as 9.5 */
+                value: string;
+                /** @description The grading company */
+                company: {
+                    /**
+                     * Format: uuid
+                     * @description Grading company id
+                     */
+                    id: string;
+                    /** @description Grading company name */
+                    name: string;
+                };
+            } | null;
+            /** @description The raw condition; null when grouped by card or none */
+            rawCondition: {
+                /** @description Raw condition code */
+                code: string;
+                /** @description Label of the code for the card's segment */
+                label: string;
+            } | null;
+            /** @description Your own condition wording, one of your spellings when they differ only in letter case; null when grouped by card or none */
+            conditionLabel: string | null;
+            /** @description Grouped by condition: the language code of the group when it differs from the card's own language, as an item shows it; null when the copies are in the card's own language or no language is known. Always null when grouped by card */
+            language: string | null;
+            /** @description Copies at the business (status available) */
+            onHand: number;
+            /** @description Copies sent to a grader */
+            outForGrading: number;
+            /** @description Number of items in the group that hold copies */
+            itemCount: number;
+            /** @description Copies with no unit cost; they are not in costValue */
+            quantityWithoutCost: number;
+            /** @description Value at cost per currency, ordered by currency code, counting copies at the business and out for grading */
+            costValue: components["schemas"]["InventoryCostValue"][];
+        };
+        PaginatedInventoryOnHandResponse: {
+            /** @description The groups on this page */
+            rows: components["schemas"]["InventoryOnHandRow"][];
+            /** @description Number of groups that match the filters */
+            totalCount: number;
+            /** @description Page size used */
+            limit: number;
+            /** @description Number of groups skipped */
+            offset: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryValueByCurrency: {
+            /** @description ISO 4217 code */
+            currency: string;
+            /** @description Sum of unit cost times copies, 2 decimal places */
+            costValue: string;
+            /** @description Copies counted in costValue */
+            quantityWithCost: number;
+            /** @description Copies in this currency with no unit cost; not in costValue */
+            quantityWithoutCost: number;
+        };
+        InventoryValue: {
+            /** @description One entry per currency, ordered by currency code; empty when there is no stock */
+            byCurrency: components["schemas"]["InventoryValueByCurrency"][];
+            /** @description Copies with no unit cost, in all currencies */
+            quantityWithoutCost: number;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        GradingSend: {
+            /** @description Copies sent for grading; all the copies on hand when left out */
+            quantity?: number;
+            /**
+             * Format: uuid
+             * @description Id of the grading company the copies are sent to
+             */
+            gradingCompanyId: string;
+            /** @description Your reference for this submission, such as the grading company's order number */
+            submissionReference: string & (unknown & unknown);
+            /** @description Date the copies were sent (YYYY-MM-DD), not later than tomorrow; today's date in UTC when left out */
+            sentDate?: string;
+            /** @description Why the copies are sent for grading; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Your own reference for who or what sent them; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        GradingSendResult: {
+            /** @description The item that is out for grading, with the sent copies */
+            item: components["schemas"]["InventoryItem"];
+            /** @description The item that keeps the copies not sent; null when all the copies were sent */
+            remaining: components["schemas"]["InventoryItem"] | null;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        GradingReturn: {
+            /** @description One entry per copy that came back; a graded entry makes a slab, an ungraded one a loose card */
+            results: (components["schemas"]["GradingReturnUngradedResult"] | components["schemas"]["GradingReturnGradedResult"])[];
+            /** @description Grading fee for one copy, in the item's currency: a decimal with at most 4 places, as a string or a number. Added to the cost of every copy in the call, ungraded ones included; return copies with another fee in a separate call */
+            feePerCard?: unknown;
+            /**
+             * Format: uuid
+             * @description Id of a location of this inventory where the returned copies are put; without it they go to the item's own location, or to no location when that location was deleted
+             */
+            locationId?: string;
+            /** @description Your own reference for who or what recorded the return; kept in the history */
+            actorReference?: string & (unknown & unknown);
+        };
+        GradingReturnGradedResult: {
+            /**
+             * Format: uuid
+             * @description Catalog grade id of the grade the copy received
+             */
+            gradeId?: string;
+            /**
+             * Format: uuid
+             * @description Grading qualifier id; needs a gradeId of the same grading company
+             */
+            qualifierId?: string;
+            /**
+             * Format: uuid
+             * @description Autograph grade id; must be a grade of an Autograph grading type
+             */
+            autoGradeId?: string;
+            /** @description Slab grading detail as read from the slab, such as a card reader result */
+            grading?: components["schemas"]["SlabGradingDetail"];
+            /** @description Grading certification number of the slab; unique in the business */
+            certNumber?: string & (unknown & unknown);
+        };
+        GradingReturnUngradedResult: {
+            /**
+             * @description Marks a copy that came back without a grade
+             * @constant
+             */
+            ungraded: true;
+            /** @description Why the copy came back without a grade; kept in the history */
+            reason?: string & (unknown & unknown);
+            /** @description Raw condition code (see GET /v1/inventory/raw-conditions); refused with a grade or an autograph grade */
+            rawCondition?: string;
+            /** @description Your own condition wording; refused with a grade or an autograph grade */
+            conditionLabel?: string & (unknown & unknown);
+            /** @description Free-text note on this copy's condition; not part of the identity */
+            conditionNote?: string & (unknown & unknown);
+        };
+        GradingReturnResponse: {
+            /** @description The items that now hold the copies that came back graded, which can be existing items they merged into; empty when the item was deleted */
+            slabs: components["schemas"]["InventoryItem"][];
+            /** @description The items that now hold the copies that came back without a grade, which can be existing items they merged into; empty when the item was deleted */
+            ungraded: components["schemas"]["InventoryItem"][];
+            /** @description The item that was out for grading, with the returned copies taken off; after the last copy it stays at quantity 0, still out for grading, as the record of the submission. Null when it was deleted */
+            outItem: components["schemas"]["InventoryItem"] | null;
+            /** @description True when the item that was out for grading no longer exists */
+            itemDeleted: boolean;
+            /** @description Id of this request */
+            requestId: string;
+        };
+        InventoryItemImage: {
+            /**
+             * Format: uuid
+             * @description Image id
+             */
+            imageId: string;
+            role: components["schemas"]["ImageRole"];
+            source: components["schemas"]["ImageSource"];
+            /** @description Order within the role (corners and other); always 0 for front and back */
+            position: number;
+            /** @description API path of the full-size JPEG */
+            fullImageUrl: string;
+            /** @description API path of the thumbnail JPEG */
+            thumbnailUrl: string;
+            /**
+             * Format: date-time
+             * @description When the image was uploaded (ISO 8601)
+             */
+            uploadedAt: string;
+        };
+        InventoryItemImagesResponse: {
+            /** @description Current images: front, back, corners, other, then by position. At most 12. */
+            images: components["schemas"]["InventoryItemImage"][];
+        };
+        AddInventoryItemImage: {
+            /**
+             * Format: binary
+             * @description The image file (JPEG, PNG, WebP or HEIC), at most 10MB
+             */
+            image: string;
+            role: components["schemas"]["ImageRole"];
+            /** @description Where the image came from (default upload). Not verified. */
+            source?: components["schemas"]["ImageSource"];
+        };
+        UpdateInventoryItemImage: {
+            /** @description New position within the role, 0 to 1000. Only corners and other images have a position. */
+            position: number;
         };
     };
     responses: never;
@@ -11776,6 +16204,390 @@ export interface operations {
             };
         };
     };
+    listCollectionCardImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Collection UUID */
+                collectionId: string;
+                /** @description Collection Card UUID */
+                cardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionCardImagesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addCollectionCardImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Collection UUID */
+                collectionId: string;
+                /** @description Collection Card UUID */
+                cardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AddCollectionCardImageInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionCardImage"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCollectionCardImageById: {
+        parameters: {
+            query?: {
+                /** @description thumb returns the thumbnail (250px long edge) instead of the full image */
+                size?: "thumb";
+            };
+            header?: never;
+            path: {
+                /** @description Collection UUID */
+                collectionId: string;
+                /** @description Collection Card UUID */
+                cardId: string;
+                /** @description Image UUID */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Binary image data. Response Content-Type is either image/jpeg (most segments) or image/png (segments like Pokemon that need transparency). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteCollectionCardImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Collection UUID */
+                collectionId: string;
+                /** @description Collection Card UUID */
+                cardId: string;
+                /** @description Image UUID */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateCollectionCardImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Collection UUID */
+                collectionId: string;
+                /** @description Collection Card UUID */
+                cardId: string;
+                /** @description Image UUID */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCollectionCardImageInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionCardImage"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getCollectionCardImage: {
         parameters: {
             query?: never;
@@ -13466,6 +18278,8 @@ export interface operations {
                 listing_type?: "auction" | "fixed" | "both";
                 /** @description Maximum number of records to return per card */
                 limit?: number;
+                /** @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces. */
+                source?: "ebay" | "fanatics";
             };
             header?: never;
             path: {
@@ -13616,6 +18430,8 @@ export interface operations {
                 parallel_id?: string;
                 /** @description Filter by grade. Pass a UUID for a specific grade, "null" for ungraded only, or omit for all grades. */
                 grade_id?: string;
+                /** @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces. */
+                source?: "ebay" | "fanatics";
             };
             header?: never;
             path: {
@@ -13693,6 +18509,8 @@ export interface operations {
                 listing_type?: "auction" | "fixed" | "both";
                 /** @description Maximum number of records to return. Default 100, hard cap 500. */
                 limit?: number;
+                /** @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces. */
+                source?: "ebay" | "fanatics";
             };
             header?: never;
             path?: never;
@@ -13767,6 +18585,8 @@ export interface operations {
                 listing_type?: "auction" | "fixed" | "both";
                 /** @description Maximum number of records to return per card */
                 limit?: number;
+                /** @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces. */
+                source?: "ebay" | "fanatics";
             };
             header?: never;
             path: {
@@ -13842,6 +18662,8 @@ export interface operations {
                 listing_type?: "auction" | "fixed" | "both";
                 /** @description Maximum number of records to return. Default 100, hard cap 500. */
                 limit?: number;
+                /** @description Restrict results to one marketplace: ebay or fanatics. Limits, outlier filtering and statistics are then computed from that marketplace alone. Omit for all marketplaces. */
+                source?: "ebay" | "fanatics";
             };
             header?: never;
             path?: never;
@@ -14185,6 +19007,5056 @@ export interface operations {
             };
             /** @description Default Response */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listListingDestinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListListingDestinationsResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    previewListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewListingInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingPreview"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listListings: {
+        parameters: {
+            query?: {
+                /** @description Only listings of this collection card */
+                collection_card_id?: string;
+                /** @description Only listings of this catalog card, of either kind */
+                card_id?: string;
+                /** @description Only listings linked to this inventory item (link_inventory_item_id on create) */
+                inventory_item_id?: string;
+                /** @description Marketplace destination id */
+                destination?: "ebay";
+                /** @description Marketplace environment */
+                environment?: "sandbox" | "production";
+                /** @description Last status CardSight observed: posted or ended */
+                status?: "posted" | "ended";
+                /** @description Page size (1 to 100, default 25) */
+                limit?: number;
+                /** @description Rows to skip (default 0) */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListListingsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createListings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateListingsInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    refreshListingStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description CardSight listing id (listing_id in the create response) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingTokenRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageListingResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description CardSight listing id (listing_id in the create response) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateListingInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageListingResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    endListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description CardSight listing id (listing_id in the create response) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingTokenRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageListingResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventorySkus: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only the SKU with this code (case-insensitive) */
+                code?: string & (unknown & unknown);
+                /** @description Only SKUs of this catalog card */
+                cardId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventorySkusResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateInventorySku: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+                /** @description SKU id */
+                skuId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventorySkuInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySku"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listBusinessMovements: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only movements at or after this time: ISO 8601 with an offset or Z, such as 2026-12-01T00:00:00Z */
+                from?: string;
+                /** @description Only movements before this time (exclusive): ISO 8601 with an offset or Z */
+                to?: string;
+                /** @description Only movements of these types; repeat the parameter for several, such as type=sold&type=removed */
+                type?: ("received" | "edited" | "moved" | "transferred" | "split" | "sold" | "sale_reversed" | "sent_for_grading" | "graded" | "returned_ungraded" | "removed" | "deleted" | "restored" | "location_deleted" | "location_restored" | "inventory_deleted" | "inventory_restored" | "business_deleted" | "business_restored")[];
+                /** @description Only movements with exactly this actor reference */
+                actorReference?: string & (unknown & unknown);
+                /** @description Only movements that mention this item, on either side */
+                itemId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryMovementsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listBusinessSales: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only sales on or after this sold date (YYYY-MM-DD) */
+                from?: string;
+                /** @description Only sales on or before this sold date (YYYY-MM-DD) */
+                to?: string;
+                /** @description Only sales of this channel (exact match, not case sensitive) */
+                channel?: string & (unknown & unknown);
+                /** @description Whether sales that were reversed are listed: true or false (default true) */
+                includeReversed?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventorySalesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBusinessOnHand: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only this catalog card */
+                cardId?: string;
+                /** @description Only cards of this catalog set */
+                setId?: string;
+                /** @description Only cards of this catalog release */
+                releaseId?: string;
+                /** @description card: one row per card and parallel; condition: one row per card, parallel, grade, qualifier, autograph grade, raw condition, wording (not case sensitive) and language */
+                groupBy?: "card" | "condition";
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryOnHandResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBusinessValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValue"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listBusinessItems: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only items of this catalog card */
+                cardId?: string;
+                /** @description Only items of this catalog parallel */
+                parallelId?: string;
+                /** @description Only items with this card grade */
+                gradeId?: string;
+                /** @description Only items with this autograph grade */
+                autoGradeId?: string;
+                /** @description true: only items with a card grade or an autograph grade; false: only items with neither */
+                graded?: "true" | "false";
+                /** @description Only items with this raw condition code (exact) */
+                rawCondition?: string & (unknown & unknown);
+                /** @description Only items with this condition wording (not case sensitive) */
+                conditionLabel?: string & (unknown & unknown);
+                /** @description Only items sent to a grader under this submission reference (exact, case sensitive) */
+                submissionReference?: string & (unknown & unknown);
+                /** @description Only items whose custom fields hold this KEY:value, such as customField=Box:A12. May be repeated (at most 10); an item must match all of them. Split at the first colon; the key is not case sensitive; the value must match exactly. */
+                customField?: (string & (unknown & unknown))[];
+                /** @description Only items in this location */
+                locationId?: string;
+                /** @description Only the item with this reference code (case-insensitive) */
+                referenceCode?: string & (unknown & unknown);
+                /** @description Only the item with this cert number (case-insensitive) */
+                certNumber?: string & (unknown & unknown);
+                /** @description Only items with this status */
+                status?: "available" | "out_for_grading";
+                /** @description Only items with this SKU code (case-insensitive) */
+                sku?: string & (unknown & unknown);
+                /** @description Only items in this language, such as ja: the stored language, or the card's own language when none is stored */
+                language?: string;
+                /** @description true also lists items with quantity 0 (sold out); default false */
+                includeEmpty?: "true" | "false";
+                /** @description What to sort by; items with no cost or no asking price come last in both directions. Amounts are compared as numbers and currencies are not converted. Default createdAt */
+                sort?: "createdAt" | "quantity" | "unitCost" | "askingPrice";
+                /** @description Sort direction. Default desc */
+                order?: "asc" | "desc";
+                /** @description Only items of this inventory */
+                inventoryId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryItemsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listBusinesses: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only businesses with exactly this external reference */
+                externalReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBusinessesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBusinessInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteBusiness: {
+        parameters: {
+            query?: {
+                /** @description Why it is being deleted; kept in the history */
+                reason?: string & (unknown & unknown);
+                /** @description Your own reference for who or what deleted it; kept in the history */
+                actorReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path: {
+                /** @description Business id */
+                businessId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listRawConditions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RawConditionList"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventories: {
+        parameters: {
+            query: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Id of the business whose inventories to list */
+                businessId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoriesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventory"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventory"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inventory"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteInventory: {
+        parameters: {
+            query?: {
+                /** @description Why it is being deleted; kept in the history */
+                reason?: string & (unknown & unknown);
+                /** @description Your own reference for who or what deleted it; kept in the history */
+                actorReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryLocations: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryLocationsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    createInventoryLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryLocationInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryLocation"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateInventoryLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Location id */
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryLocationInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryLocation"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteInventoryLocation: {
+        parameters: {
+            query?: {
+                /** @description Why it is being deleted; kept in the history */
+                reason?: string & (unknown & unknown);
+                /** @description Your own reference for who or what deleted it; kept in the history */
+                actorReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Location id */
+                locationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryItems: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only items of this catalog card */
+                cardId?: string;
+                /** @description Only items of this catalog parallel */
+                parallelId?: string;
+                /** @description Only items with this card grade */
+                gradeId?: string;
+                /** @description Only items with this autograph grade */
+                autoGradeId?: string;
+                /** @description true: only items with a card grade or an autograph grade; false: only items with neither */
+                graded?: "true" | "false";
+                /** @description Only items with this raw condition code (exact) */
+                rawCondition?: string & (unknown & unknown);
+                /** @description Only items with this condition wording (not case sensitive) */
+                conditionLabel?: string & (unknown & unknown);
+                /** @description Only items sent to a grader under this submission reference (exact, case sensitive) */
+                submissionReference?: string & (unknown & unknown);
+                /** @description Only items whose custom fields hold this KEY:value, such as customField=Box:A12. May be repeated (at most 10); an item must match all of them. Split at the first colon; the key is not case sensitive; the value must match exactly. */
+                customField?: (string & (unknown & unknown))[];
+                /** @description Only items in this location */
+                locationId?: string;
+                /** @description Only the item with this reference code (case-insensitive) */
+                referenceCode?: string & (unknown & unknown);
+                /** @description Only the item with this cert number (case-insensitive) */
+                certNumber?: string & (unknown & unknown);
+                /** @description Only items with this status */
+                status?: "available" | "out_for_grading";
+                /** @description Only items with this SKU code (case-insensitive) */
+                sku?: string & (unknown & unknown);
+                /** @description Only items in this language, such as ja: the stored language, or the card's own language when none is stored */
+                language?: string;
+                /** @description true also lists items with quantity 0 (sold out); default false */
+                includeEmpty?: "true" | "false";
+                /** @description What to sort by; items with no cost or no asking price come last in both directions. Amounts are compared as numbers and currencies are not converted. Default createdAt */
+                sort?: "createdAt" | "quantity" | "unitCost" | "askingPrice";
+                /** @description Sort direction. Default desc */
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryItemsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    receiveInventoryItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryItemInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemReceiveResult"];
+                };
+            };
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemReceiveResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulkAddInventoryItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key": string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAddInventoryItemsInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAddInventoryItemsResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInventoryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItem"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteInventoryItem: {
+        parameters: {
+            query?: {
+                /** @description Why it is being deleted; kept in the history */
+                reason?: string & (unknown & unknown);
+                /** @description Your own reference for who or what deleted it; kept in the history */
+                actorReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateInventoryItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryItemInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItem"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    removeInventoryStock: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveInventoryStockInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItem"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    splitInventoryItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitInventoryItemInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitInventoryItemResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    transferInventoryItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferInventoryItemInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferInventoryItemResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryItemImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemImagesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addInventoryItemImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AddInventoryItemImageInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemImage"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInventoryItemImage: {
+        parameters: {
+            query?: {
+                /** @description thumb returns the thumbnail (250px long edge) instead of the full image */
+                size?: "thumb";
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+                /** @description Image id */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes, always a JPEG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteInventoryItemImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+                /** @description Image id */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateInventoryItemImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+                /** @description Image id */
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryItemImageInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryItemImage"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendInventoryItemForGrading: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradingSendInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingSendResult"];
+                };
+            };
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingSendResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    returnInventoryItemFromGrading: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradingReturnInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradingReturnResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryItemMovements: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only movements at or after this time: ISO 8601 with an offset or Z, such as 2026-12-01T00:00:00Z */
+                from?: string;
+                /** @description Only movements before this time (exclusive): ISO 8601 with an offset or Z */
+                to?: string;
+                /** @description Only movements of these types; repeat the parameter for several, such as type=sold&type=removed */
+                type?: ("received" | "edited" | "moved" | "transferred" | "split" | "sold" | "sale_reversed" | "sent_for_grading" | "graded" | "returned_ungraded" | "removed" | "deleted" | "restored" | "location_deleted" | "location_restored" | "inventory_deleted" | "inventory_restored" | "business_deleted" | "business_restored")[];
+                /** @description Only movements with exactly this actor reference */
+                actorReference?: string & (unknown & unknown);
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryMovementsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryMovements: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only movements at or after this time: ISO 8601 with an offset or Z, such as 2026-12-01T00:00:00Z */
+                from?: string;
+                /** @description Only movements before this time (exclusive): ISO 8601 with an offset or Z */
+                to?: string;
+                /** @description Only movements of these types; repeat the parameter for several, such as type=sold&type=removed */
+                type?: ("received" | "edited" | "moved" | "transferred" | "split" | "sold" | "sale_reversed" | "sent_for_grading" | "graded" | "returned_ungraded" | "removed" | "deleted" | "restored" | "location_deleted" | "location_restored" | "inventory_deleted" | "inventory_restored" | "business_deleted" | "business_restored")[];
+                /** @description Only movements with exactly this actor reference */
+                actorReference?: string & (unknown & unknown);
+                /** @description Only movements that mention this item, on either side */
+                itemId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryMovementsResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventoryItemSales: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only sales on or after this sold date (YYYY-MM-DD) */
+                from?: string;
+                /** @description Only sales on or before this sold date (YYYY-MM-DD) */
+                to?: string;
+                /** @description Only sales of this channel (exact match, not case sensitive) */
+                channel?: string & (unknown & unknown);
+                /** @description Whether sales that were reversed are listed: true or false (default true) */
+                includeReversed?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventorySalesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recordInventorySale: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+                /** @description Item id */
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventorySaleInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySaleResult"];
+                };
+            };
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySaleResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listInventorySales: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only sales on or after this sold date (YYYY-MM-DD) */
+                from?: string;
+                /** @description Only sales on or before this sold date (YYYY-MM-DD) */
+                to?: string;
+                /** @description Only sales of this channel (exact match, not case sensitive) */
+                channel?: string & (unknown & unknown);
+                /** @description Whether sales that were reversed are listed: true or false (default true) */
+                includeReversed?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventorySalesResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reverseInventorySale: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional. A key of your own (1-255 characters, such as a UUID) that makes a retry safe: a request with a key already used in this business in the last 24 hours is not applied again; it gets the original status and body with the header `Idempotent-Replayed: true`. The same key with another request is a 409 `INVENTORY_IDEMPOTENCY_KEY_REUSED`; while the first request is still running, a 409 `INVENTORY_IDEMPOTENCY_IN_FLIGHT`. Once the inventory or business has been deleted, a retry gets a 409 `INVENTORY_IDEMPOTENCY_TARGET_REMOVED` in place of the original answer: the request was applied once, and its target is gone. */
+                "idempotency-key"?: string & (unknown & unknown);
+            };
+            path: {
+                /** @description Sale id */
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseInventorySaleInput"];
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReverseInventorySaleResult"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInventoryOnHand: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of items to skip */
+                offset?: number;
+                /** @description Only this catalog card */
+                cardId?: string;
+                /** @description Only cards of this catalog set */
+                setId?: string;
+                /** @description Only cards of this catalog release */
+                releaseId?: string;
+                /** @description card: one row per card and parallel; condition: one row per card, parallel, grade, qualifier, autograph grade, raw condition, wording (not case sensitive) and language */
+                groupBy?: "card" | "condition";
+            };
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInventoryOnHandResponse"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getInventoryValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Inventory id */
+                inventoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValue"];
+                };
+            };
+            /** @description Default Response */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Default Response */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
