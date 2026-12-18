@@ -256,9 +256,12 @@ export class CardSightAI {
         // Create headers object
         const headers = new Headers(request.headers);
 
-        // Only set Content-Type for non-FormData requests that don't already have it
+        // Only set Content-Type for a request that has a body, is not FormData, and doesn't
+        // already have it. A JSON content type with no body (a DELETE, for example) is refused
+        // by servers that then expect JSON to parse.
         if (
           !isFormData &&
+          request.body !== null &&
           !headers.has('Content-Type') &&
           request.method !== 'GET' &&
           request.method !== 'HEAD'

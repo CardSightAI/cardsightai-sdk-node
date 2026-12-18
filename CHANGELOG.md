@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Delete methods failed with a 400** — The SDK set `Content-Type: application/json` on every request other than GET and HEAD, including requests with no body. The API refused a JSON content type with an empty body, so every delete method (`lists.delete()`, `collections.delete()`, `collectors.delete()`, `businesses.delete()`, `inventory.delete()`, and the other delete and remove methods) failed with `400 Bad Request`. The SDK now sets the header only when the request has a body. The API has also been changed to accept such requests, so earlier SDK versions work again without an upgrade.
+
 ## [5.0.0] - 2026-12-17
 
 This release adds inventory management and marketplace listings. The major version marks the size of the addition: nothing was removed or renamed, and code written for 4.5.0 needs no changes.

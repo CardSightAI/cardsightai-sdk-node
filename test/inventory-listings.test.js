@@ -411,6 +411,8 @@ function assertRequest(method, url, body) {
   assert.strictEqual(lastRequest.headers['x-api-key'], 'test-key');
   if (body === undefined) {
     assert.strictEqual(lastRequest.body.length, 0);
+    // No body, no content type: a JSON content type with an empty body is a 400 on some servers.
+    assert.strictEqual(lastRequest.headers['content-type'], undefined);
   } else {
     assert.deepStrictEqual(JSON.parse(lastRequest.body.toString()), body);
     assert.strictEqual(lastRequest.headers['content-type'], 'application/json');
